@@ -1,46 +1,55 @@
 # RandyFlix — Handoff Notes
 
-Last updated: 2026-11-06. This document covers where the project stands, why it is built the way it is, and how to pick it up on a new machine.
+Last updated: 2026-12-01 (build 48). This document covers where the project stands, why it is built the way it is, and how to pick it up on a new machine.
 
 ## 1. Current status
 
 | Item | State |
 |---|---|
-| Code | Complete first version, on `main` at https://github.com/randaladams/randyflix |
-| Build | GitHub Actions passes (builds 1 and 2) |
+| Code | In active use and development, on `main` at https://github.com/randaladams/randyflix |
+| Build | GitHub Actions passes. Latest is build 48 (`0.1.48`), 2026-11-30. |
 | APK | Published to the `latest` release: https://github.com/randaladams/randyflix/releases/download/latest/randyflix.apk |
-| Tested on the Firestick | **Not yet** |
-| Tested against the Pi's shares | **Not yet** |
+| On the Firestick | Installed and in use. Testing is ongoing as features land; the crash recorder reports problems (§7, item 11). |
+| Against the NAS shares | Working with `movies` and `tv`. Music is not tested yet: there's no music folder on the NAS. |
 
-The next real step is installing it on the Firestick and running it against the Pi (see §7).
+Each item in §7 says whether that feature has been tried on the Firestick.
 
 ## 2. What the app is
 
 A sideloaded Fire TV app for browsing and playing my own movie and TV library, stored on a Raspberry Pi 3 that shares it over Samba. It's like Kodi, but trimmed down to only what this collection needs.
 
 **Features in this version**
+- **Top bar on every menu screen:** tabs for Home, Movies, TV Shows, Music, Live TV, Search and Settings, plus a large clock. Back goes to the top bar first; Back on Home asks "Exit RandyFlix?".
 - **Home screen:** Continue Watching (in-progress items plus the next episode of each show I'm watching), Live TV (favorites, My channels, Channel guide), Recently Added Movies, and Recently Updated Shows.
-- **Movies:** an A–Z poster grid. Each movie page has fanart, poster, plot, rating, runtime, codec info, the subtitle list, Play/Resume, Start over, Mark watched, and a link to its collection.
+- **Movies:** an A–Z poster grid. Each movie page has fanart, poster, plot, rating, runtime, codec info, the subtitle list, Play/Resume, Start over, Bookmarks, Mark watched, and a link to its collection. Multi-disc movies play every disc in order.
 - **TV:** season tabs and an episode list with thumbnails and progress bars. It opens on the next unwatched episode. Holding Select marks an episode or a whole season watched.
-- **Player:** streams over SMB. Supports sidecar and embedded subtitles, an audio-track picker, Left/Right for back 10 s / forward 30 s, resume saved every 10 s, and auto-play of the next episode. ☰ opens a menu with bookmarks, subtitles and audio language.
-- **Intro:** `res/raw/intro.mp4` (2.2 s, 720p H.264/AAC, made in Clipchamp) plays once at startup. Any button skips it, and Settings can turn it off.
-- **Settings:** server, share paths (guest access only, no credentials), Save and test, Refresh, Full rescan, Clear artwork cache, and the intro toggle.
+- **Player:** streams over SMB. Supports sidecar and embedded subtitles, audio-track choice, Left/Right for back 10 s / forward 30 s, resume saved every 10 s, and auto-play of the next episode (can be turned off). ☰ opens a side panel with bookmarks, captions, audio language, Picture size and IMDb info.
+- **Live TV:** channels from `.m3u` playlists in the RandyFlix folder on the share, with a channel guide that shows a muted live preview, favorites, My channels, and Up/Down to change channel.
+- **Music:** a Music tab with Artists, Albums, Genres, Songs, playlists and Now Playing. Music keeps playing while you browse, and the screen saver shows the album cover.
+- **IMDb info:** ☰ on any movie or show shows the rating, credits and cast, plus a QR code that opens the IMDb page on a phone. The data comes from `imdb.json`, which a weekly job on the Pi builds.
+- **Look and feel:** daily menu backgrounds, a screen saver slideshow, and optional key clicks.
+- **Intro:** `res/raw/intro.mp4` (now a 4 s clip) plays once at startup. Any button skips it, and Settings can turn it off.
+- **Crash recorder:** crashes are saved on the stick, copied to `crash-log.txt` in the RandyFlix folder on the next start, and the latest one is shown in Settings → About.
+- **Settings:** a section list (About, Clock, Connection, Library, Live TV, Playback, Screen saver, Sound). Connection is guest access only, with no credentials.
 
 ## 3. Environment facts
 
 | Thing | Value |
 |---|---|
 | Firestick | Fire OS 6.7.1.1 = Android 7.1, API 25. Sideloading allowed. |
-| Media server | Raspberry Pi 3 running Samba. Nothing else runs on it, and it's too slow to run more. |
-| Movies | `/media/storage/<Title (Year)>/` on the Pi. Share name **assumed** to be `storage`. |
-| TV | `/media/storage2/<Show (Year)>/Season N/` on the Pi. Share name **assumed** to be `storage2`. |
+| Media server | Raspberry Pi 3 running Samba, hostname `adamsnas`. Guest access. It also runs two weekly cron jobs (§4, decision 1). |
+| Movies | Share `movies` (`\\adamsnas\MOVIES`) = `/media/storage` on the Pi. One folder per movie: `<Title (Year)>/`. |
+| TV | Share `tv` = `/media/storage2` on the Pi. `<Show (Year)>/Season N/`. |
+| Music | Optional share or folder set in Settings → Connection. None exists on the NAS yet. |
+| RandyFlix folder | `movies/_randyflix` (`\\adamsnas\MOVIES\_randyflix`): `channels.m3u`, `catalog.m3u`, `backgrounds/`, `imdb.json`, `crash-log.txt`, `tools/` (the Pi scripts). The `_` keeps the library scan out of it. |
+| Phones | Hostnames like `adamsnas` don't resolve on a phone, so use the Pi's IP address. Phone layout is shelved. |
 | Metadata | tinyMediaManager v3 (last free version) writes Kodi `.nfo` files and local artwork. Coverage is partial: some titles have no `.nfo` or no subtitles, and file formats are mixed. |
 | GitHub | `randaladams/randyflix`, **public**. Default branch `main`. |
 | Dev PC (old) | Windows 11, no Android Studio. Git for Windows was installed at user scope with winget. |
 
 ## 4. Key decisions and why
 
-1. **The app is self-contained, with nothing running on the Pi.** Kodi works this way, and the Pi 3 is old. An optional once-a-day indexer script on the Pi was discussed and set aside. The app indexes the shares itself, and later scans are incremental (see 5), so the Pi isn't needed for this. Revisit only if the first full scan turns out to be painfully slow.
+1. **The app is self-contained, and the Pi only runs light weekly jobs.** Kodi works this way, and the Pi 3 is old. The app indexes the shares itself, and later scans are incremental (see 5). Since then the Pi has picked up two cron jobs from `pi/`, set up with `install.sh`. On Sundays at 3:00 AM, `imdb_update.py` builds `imdb.json`. On Sundays at 4:30 AM, `check_catalog.py` removes dead Live TV channels. Both only write files into the RandyFlix folder, so the app still works if they never run. There's still no Pi-side library indexer; add one only if scans become painfully slow.
 2. **Native Android TV app in Kotlin, using Leanback for the UI and Media3/ExoPlayer for playback.** Leanback runs well on low-memory sticks with Fire OS 6 and fits the D-pad remote. ExoPlayer is the standard Android player.
 3. **SMB access through `smbj` (SMB2/3) with BouncyCastle.** The player gets a custom `SmbDataSource` that keeps a 1 MB read-ahead buffer and reads in 64 KB chunks. 64 KB is the largest read every SMB2 dialect accepts.
 4. **No online scraping in the app.** tinyMediaManager already writes `.nfo` files and artwork, so the app only reads local files. When there's no `.nfo`, it takes the title and year from the folder name, e.g. `Aliens (1986)`. If the `.nfo` holds online image URLs, those are used only when no local image exists.
@@ -50,8 +59,12 @@ A sideloaded Fire TV app for browsing and playing my own movie and TV library, s
 8. **minSdk is 22 and targetSdk is 34.** That covers Fire OS 5 and later. Java 17, with core library desugaring.
 9. **The library index is a plain JSON file.** It lives at `filesDir/library.json` on the stick. Playback state (resume points, watched marks) is kept in SharedPreferences, keyed by the video's path. There's no Room or database library because it isn't needed at this size and means fewer dependencies.
 10. **Artwork has a custom loader** with a memory cache and a disk cache of downscaled JPEGs. Glide and Coil were skipped because neither reads SMB without extra adapters.
-11. **The intro is a bundled MP4.** It plays in ExoPlayer, which is already in the app, so it needs no extra library and stays in sync with its audio. `IntroActivity` is the app's launch screen, so the intro only plays on a fresh start.
+11. **The intro is a bundled MP4.** It plays in ExoPlayer, which is already in the app, so it needs no extra library and stays in sync with its audio. `IntroActivity` is the app's launch screen, so the intro only plays on a fresh start. The current clip (build 46) is 4 s and about 230 KB. To replace it, drop in a new `intro.mp4` (H.264 + AAC, 720p or 1080p, 30 fps).
 12. **Commit identity is `randaladams <randaladams@users.noreply.github.com>`**, set per repo so a personal email address doesn't appear in public history.
+13. **The app connects as guest only.** The username, password and domain settings were removed (commit `8a2ee1e`). This keeps setup to a server name and share names, and no credentials are stored on the stick.
+14. **The app records its own crashes.** Fire TV shows nothing when a sideloaded app crashes, so the app writes each crash (with the screen that was open and the app version) to the stick. On the next start it appends the crash to `crash-log.txt` on the share. That log is how crashes get reported and fixed. Build 48's TV show page fix came from it.
+15. **IMDb data is prepared offline on the Pi, not looked up by the app.** This follows decision 4 (no online scraping in the app). `imdb_update.py` streams IMDb's free non-commercial datasets (personal use) and keeps only titles in the library. It matches titles by the `.nfo` IMDb ID, falling back to the folder's "Title (Year)". The app reads the resulting `imdb.json` and caches it. A QR code stands in for a web link, because the stick has no practical browser. Unmatched titles get a QR code to an IMDb search instead.
+16. **Each tab screen manages its own focus and Back behavior.** The highlight must never get lost on a D-pad-only device. Several builds fixed "invisible focus" (see §7, items 9 and 11). Lesson learned: don't change a list from inside a focus listener while that list is being laid out. Post the change to run just after the layout pass instead, as the Music and Show screens now do.
 
 ## 5. How scanning works (quick reference)
 
@@ -74,8 +87,10 @@ app/build.gradle.kts             versions, signing, dependencies
 app/randyflix.keystore           fixed sideload signing key (see decision 7)
 app/src/main/AndroidManifest.xml IntroActivity is the launcher
 app/src/main/res/raw/intro.mp4   startup clip
+pi/                              Pi scripts (copied to _randyflix/tools/): install.sh (cron), check_catalog.py, imdb_update.py
 com/randyflix/
-  App.kt, Settings.kt            app start-up; connection settings (SharedPreferences)
+  App.kt, Settings.kt            app start-up; settings (SharedPreferences)
+  CrashLog.kt                    saves uncaught crashes; copies them to crash-log.txt on the share at next start
   smb/Smb.kt                     shared SMB connection: list/open/read, reconnect-and-retry
   smb/SmbDataSource.kt           ExoPlayer DataSource for smb:// URIs
   smb/StreamDataSource.kt        routes smb:// to the share and http(s) to the web (live TV)
@@ -86,6 +101,8 @@ com/randyflix/
   data/Playback.kt               resume positions and watched marks
   data/Live.kt                   Channel, M3U parser (#SECTION), LiveTv (playlist + guide catalog, My channels, favorites, watch counts)
   data/Backgrounds.kt            daily menu background from <app folder>/backgrounds
+  data/Music.kt, MusicScan.kt    music index (music.json), playlists, tag reader / folder fallbacks, cover art
+  data/Imdb.kt                   loads and caches imdb.json from the RandyFlix folder
   ui/IntroActivity.kt            startup clip
   ui/MainActivity + MainFragment home rows
   ui/GridFragment (+GridActivity) poster grids: movies, shows, collections, search results
@@ -98,13 +115,16 @@ com/randyflix/
   ui/PlayerMenu.kt               ☰ side panel for both players; TrackChoice = CC on/off, caption/audio language
   ui/GuideActivity.kt            channel guide: categories, channel rows, muted live preview
   ui/ScreenSaver.kt              screen saver slideshow + TvActivity (base for menu screens and the player)
+  ui/PictureSize.kt              ☰ → Picture: Normal / Stretch 16:9 / Wide zoom / Zoom
+  ui/MusicActivity, NowPlayingActivity, MusicPlayer   Music tab, Now playing, app-wide music player
+  ui/ImdbPanel.kt                ☰ → IMDb info panel with QR code (zxing)
   ui/CardPresenter, ImageLoader, Nav, Format   shared UI helpers
 ```
 
 ## 7. Next steps / open items
 
-1. **First real test.** Install via Downloader, enter the Pi's IP and the share names, then choose Save and test. If the test fails, run `testparm -s` on the Pi to confirm the real share names and whether guest access is allowed.
-2. Time the first full scan on the real library, and make sure posters, plots and episodes all look right.
+1. ~~First real test.~~ Done: the app runs on the Firestick against `adamsnas` (`movies` / `tv`). If a connection ever fails, run `testparm -s` on the Pi to check the share names and guest access.
+2. The app has been in use on the real collection since mid-November. How long a full scan takes was never written down; time one if scan speed ever becomes a question.
 3. Check playback of the different formats in the library. Expected trouble: **DTS or TrueHD audio** and old **DivX/Xvid AVI** files. If that's an issue, options are the Media3 FFmpeg audio extension (needs a native build step in CI) or an "Open in VLC" fallback.
 4. Possible later features (none started): genre rows or filters, sort options, the Pi-side indexer (only if needed), a "next episode" countdown, and a Live TV program guide (Now/Next from XMLTV).
 5. **Live TV** (added 2026-11-06): playlist at `\\adamsnas\MOVIES\_randyflix\channels.m3u` with 6 Brazilian channels (novelas, SBT, CNN Brasil) picked from https://iptv-org.github.io/iptv/countries/br.m3u. Globo, Record and Band returned 403 from this network (likely Brazil-only). Not yet tested on the Firestick.
@@ -123,6 +143,13 @@ com/randyflix/
    - Pi: `pi/check_catalog.py` + `pi/install.sh`, copied to `\\adamsnas\MOVIES\_randyflix\tools\`, cron Sundays 4:30 AM as user randy (share path on the Pi: `/media/storage`). Removes a channel after 2 failed weekly checks (each with one retry), skips everything if half fail; writes `_randyflix/catalog-report.txt` and `tools/check_catalog.log`.
    - Phone: shelved. Works on a phone with the Pi's IP as the server (phones can't resolve `adamsnas`); ☰ menus and layout are still TV-only.
 10. **Music** (build 38, 2026-11-22; not tested — no music folder on the NAS yet): `data/Music.kt` (Track/Album/Artist/Genre/MusicPlaylist, `MusicLibrary` index in `music.json`, `MusicScanner`: tags via MediaMetadataRetriever + `SmbMediaSource` (API 23+), folder fallbacks, folders reused when names+sizes match, covers from folder images or embedded art saved to `filesDir/music_art`, .m3u playlists resolved relative or by path tail; custom playlists in the `music` prefs). `ui/MusicPlayer.kt` app-wide ExoPlayer (audio focus → pauses for video; paused when the app leaves the foreground, stopped on exit). `ui/MusicActivity.kt` (Music tab, page stack, ☰ dialogs), `ui/NowPlayingActivity.kt`. Settings → Connection `musicPath` (blank = off). Screen saver shows the cover while music plays (`ScreenSaver.update`). Media keys handled in `TvActivity` (`musicKeys`, off in PlayerActivity). Top bar now has 7 tabs (Music between TV Shows and Live TV).
+
+11. **Builds 39–48** (2026-11-22 to 11-30):
+    - **Music fixes (39–45):** the scanner now has its own mp3 tag reader, skips `_` folders, saves progress and never crashes the app. Music loads in the background at startup, and sorting is fast on big libraries. Fixed a crash when opening an artist, album or song. Added a ⏹ Stop button in Now Playing and Pause/Next/Previous/Stop at the top of ☰ menus on the Music tab. Settings → About lists the music counts and what's playing. **Still untested**, because there's no music folder on the NAS.
+    - **Crash recorder:** `CrashLog.kt` (decision 14). Check `\\adamsnas\MOVIES\_randyflix\crash-log.txt` or Settings → About after anything goes wrong.
+    - **New intro (46):** a 4 s clip, about 230 KB.
+    - **IMDb info (47):** decision 15. `pi/imdb_update.py` and the updated `install.sh` must be copied to `_randyflix/tools/`, then run `install.sh` again on the Pi to add the Sunday 3:00 AM job. Settings → About shows how many titles have IMDb info and when it was built. **Check on the stick** that `imdb.json` exists and that ☰ → IMDb info appears on movies, shows, Continue Watching and in the player.
+    - **Build 48:** fixed a crash on a TV show's page, found through the crash log from 0.1.46. When the episode list was redrawn mid-layout, the highlight jumped to a season button, whose focus listener then redrew the list again. Season buttons now act just after the redraw.
 
 ## 8. Moving to a new machine
 

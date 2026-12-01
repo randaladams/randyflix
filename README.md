@@ -18,7 +18,7 @@ A small, self-contained Fire TV app for browsing and playing my own movie and TV
 ## Expected library layout
 
 ```
-<movies share>/                     e.g. /media/storage   (share "storage")
+<movies share>/                     e.g. share "movies"  (/media/storage on the Pi)
   Aliens (1986)/
     Aliens (1986).m4v
     Aliens (1986).nfo               optional
@@ -26,7 +26,7 @@ A small, self-contained Fire TV app for browsing and playing my own movie and TV
     Aliens (1986)-fanart.jpg        optional (also fanart.jpg)
     Aliens (1986).en.srt            optional
 
-<tv share>/                         e.g. /media/storage2  (share "storage2")
+<tv share>/                         e.g. share "tv"      (/media/storage2 on the Pi)
   Dexter (2006)/
     tvshow.nfo, poster.jpg, fanart.jpg, season01-poster.jpg   all optional
     Season 1/
