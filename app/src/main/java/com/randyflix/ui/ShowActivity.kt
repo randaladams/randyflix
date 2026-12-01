@@ -70,7 +70,9 @@ class ShowActivity : TvActivity() {
                 setPadding(h, v, h, v)
                 isFocusable = true
                 isClickable = true
-                setOnFocusChangeListener { _, has -> if (has) selectSeason(n, focusEpisode = null) }
+                // Run just after, not during: Android can move the highlight here while the
+                // episode list is redrawing itself, and redrawing it again right then crashes.
+                setOnFocusChangeListener { v, has -> if (has) v.post { if (v.hasFocus()) selectSeason(n, focusEpisode = null) } }
                 setOnClickListener { selectSeason(n, focusEpisode = null); focusRow(0) }
             }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)

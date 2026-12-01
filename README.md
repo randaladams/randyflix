@@ -146,3 +146,13 @@ music files. Formats: mp3, m4a/aac, flac, ogg/opus, wav (and wma/alac where the 
   starts and when you leave RandyFlix. The remote's play/pause, rewind and fast-forward control it
   on every menu screen. While music plays, the screen saver shows the song's cover.
 
+## IMDb info
+
+☰ on a movie or show (home tiles, Movies/TV Shows grids, search results, the movie and show pages,
+Continue Watching, and the player's ☰ panel) shows **IMDb info**: rating and votes, type, genres,
+runtime, director, writers and cast, with a QR code to the IMDb page to open on a phone. It comes
+from `_randyflix/imdb.json`, made weekly on the Pi by `pi/imdb_update.py` from IMDb's free
+non-commercial datasets (personal use): titles are matched by the IMDb ID in the .nfo, otherwise
+by the folder's "Title (Year)". Titles it can't match get a QR code to an IMDb search instead.
+`install.sh` schedules it Sundays 3:00 AM (re-run install.sh to add it).
+
