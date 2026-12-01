@@ -158,4 +158,10 @@ class ShowActivity : TvActivity() {
         val meta: TextView = view.findViewById(R.id.meta)
         val plot: TextView = view.findViewById(R.id.plot)
     }
+
+    /** ☰: IMDb info. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::show.isInitialized && ImdbPanel.showFor(this, show)) return true
+        return super.onKeyDown(keyCode, event)
+    }
 }

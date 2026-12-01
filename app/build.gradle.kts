@@ -85,5 +85,6 @@ dependencies {
 
     // SMB2/3 client for talking to the Pi's Samba shares
     implementation("com.hierynomus:smbj:0.13.0")
+    implementation("com.google.zxing:core:3.5.3")   // QR codes for ☰ → IMDb info
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
 }

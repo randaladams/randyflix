@@ -33,7 +33,7 @@ class MainFragment : BrowseSupportFragment() {
     fun onMenuKey(): Boolean = when (val item = selected) {
         is Channel -> { Nav.channelMenu(requireActivity(), item, LiveTv.LIST_FAVORITES); true }
         is ContinueItem -> { Nav.continueMenu(requireActivity(), item) { buildRows() }; true }
-        else -> false
+        else -> ImdbPanel.showFor(requireActivity(), item)   // movies and shows: IMDb info
     }
 
     /** Back to the first row (Back from the rows, on the way up to the top bar). */

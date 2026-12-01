@@ -58,6 +58,9 @@ class SettingsActivity : TvActivity() {
                         "${MusicLibrary.artists().size} artists, ${MusicLibrary.playlists().size} playlists." +
                         (MusicPlayer.current.value?.let { "\nNow playing: ${it.title} · ${it.artist}" + if (MusicPlayer.isPlaying) "" else " (paused)" } ?: "")
                 else "Music: off (set the Music folder under Connection).") +
+                "\nIMDb info: " + (if (com.randyflix.data.Imdb.count > 0)
+                    "${com.randyflix.data.Imdb.count} movies and shows (updated ${com.randyflix.data.Imdb.updated?.replace('T', ' ') ?: "?"})"
+                else "none yet (made weekly on the Pi by imdb_update.py)") +
                 (com.randyflix.CrashLog.lastSummary()?.let { "\n\nLast problem: $it  (details in crash-log.txt in the RandyFlix folder)" } ?: "")
 
         findViewById<Button>(R.id.save).setOnClickListener {

@@ -20,6 +20,7 @@ class App : Application() {
         LiveTv.load(this)
         Backgrounds.load(this)
         MusicLibrary.load(this)
+        com.randyflix.data.Imdb.load(this)
         MusicPlayer.init(this)
         // Music pauses when RandyFlix is left (Home button, another app) — there's no
         // background music service, so it would otherwise be cut off at some random moment.

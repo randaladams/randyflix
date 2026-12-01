@@ -49,6 +49,12 @@ class SearchActivity : TvActivity() {
         query.requestFocus()
     }
 
+    /** ☰ on a result: IMDb info. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU && grid.onMenuKey()) return true
+        return super.onKeyDown(keyCode, event)
+    }
+
     /**
      * With no results the (empty) grid could take the highlight with nothing to show for it, and
      * the field above would seem unreachable. It only takes the highlight when it has results.

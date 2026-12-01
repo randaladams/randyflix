@@ -34,6 +34,7 @@ class MainActivity : TvActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         } else {
             LiveTv.refresh()
+            com.randyflix.data.Imdb.refresh()
             Backgrounds.refresh()
             Library.scanIfStale()
         }

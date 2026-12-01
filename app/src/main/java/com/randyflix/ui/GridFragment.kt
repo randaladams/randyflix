@@ -27,7 +27,7 @@ class GridFragment : VerticalGridSupportFragment() {
 
     /** The ☰ button: favorites menu on a channel tile. Returns true if handled. */
     fun onMenuKey(): Boolean {
-        val ch = selected as? Channel ?: return false
+        val ch = selected as? Channel ?: return ImdbPanel.showFor(requireActivity(), selected)   // movies and shows
         Nav.channelMenu(requireActivity(), ch, LiveTv.LIST_ALL)
         return true
     }

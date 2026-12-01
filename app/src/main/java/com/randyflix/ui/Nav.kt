@@ -88,8 +88,9 @@ object Nav {
         }
         AlertDialog.Builder(activity)
             .setTitle(title)
-            .setItems(arrayOf("Remove from Continue Watching", "Mark as watched", "Cancel")) { _, which ->
+            .setItems(arrayOf("Remove from Continue Watching", "Mark as watched", "IMDb info", "Cancel")) { _, which ->
                 when (which) {
+                    2 -> { ImdbPanel.showFor(activity, item); return@setItems }
                     0 -> {
                         Playback.hideFromContinue(key)
                         Toast.makeText(activity, "Removed $title from Continue Watching", Toast.LENGTH_SHORT).show()

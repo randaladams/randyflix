@@ -73,6 +73,7 @@ object Library {
         if (isScanning) return
         val fullScan = full || outdated
         LiveTv.refresh()
+        Imdb.refresh()
         MusicLibrary.scan(full)
         Backgrounds.refresh()
         job = scope.launch {

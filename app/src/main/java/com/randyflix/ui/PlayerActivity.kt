@@ -287,6 +287,8 @@ class PlayerActivity : TvActivity() {
         }
         items += TrackChoice.menuItems(p, menu, ::toast)
         items += PictureSize.menuItems(playerView, p, menu)
+        val about: Any? = movie ?: Library.episode(currentId)
+        if (about != null) items += PlayerMenu.Item("ⓘ  IMDb info", PlayerMenu.After.STAY) { ImdbPanel.showFor(this, about) }
         return (p.mediaMetadata.title?.toString() ?: "Menu") to items
     }
 
