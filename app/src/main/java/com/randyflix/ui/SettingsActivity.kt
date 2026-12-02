@@ -68,8 +68,9 @@ class SettingsActivity : TvActivity() {
 
         findViewById<Button>(R.id.save).setOnClickListener {
             // The app folder (playlist, backgrounds) isn't part of the library index, so changing it needs no full rescan.
-            val pathsChanged = host.text.toString().trim() != Settings.host ||
-                movies.text.toString().trim('/', '\\', ' ') != Settings.moviesPath ||
+            // Neither does the Server alone (e.g. "adamsnas" → its IP address): the library is
+            // stored by share and folder, so the normal scan just checks for changes.
+            val pathsChanged = movies.text.toString().trim('/', '\\', ' ') != Settings.moviesPath ||
                 tv.text.toString().trim('/', '\\', ' ') != Settings.tvPath
             Settings.host = host.text.toString()
             Settings.moviesPath = movies.text.toString()
