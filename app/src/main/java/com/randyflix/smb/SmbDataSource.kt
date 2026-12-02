@@ -9,6 +9,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import com.hierynomus.smbj.share.File
+import com.randyflix.Device
 import java.io.IOException
 
 /** Lets ExoPlayer stream straight from the Samba share (smb:// URIs), with read-ahead buffering. */
@@ -70,14 +71,23 @@ class SmbDataSource : BaseDataSource(true) {
         bufferStart = position
         bufferLength = 0
         val want = minOf(BUFFER_SIZE.toLong(), bytesRemaining).toInt()
+        // Phone app: one big read per fill instead of 16 small ones (each waits a round trip on
+        // cellular). If the server refuses big reads, fall back to small ones from then on.
+        val big = Device.isPhone && !bigReadsFailed
+        val chunkSize = if (big) Smb.maxReadSize() else CHUNK
         try {
             while (bufferLength < want) {
-                val chunk = minOf(CHUNK, want - bufferLength)
+                val chunk = minOf(chunkSize, want - bufferLength)
                 val r = f.read(buffer, bufferStart + bufferLength, bufferLength, chunk)
                 if (r <= 0) break
                 bufferLength += r
             }
         } catch (e: Exception) {
+            if (big && chunkSize > CHUNK && bufferLength == 0) {
+                bigReadsFailed = true
+                fill()
+                return
+            }
             throw DataSourceException(e, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
         }
     }
@@ -104,6 +114,9 @@ class SmbDataSource : BaseDataSource(true) {
 
     companion object {
         private const val BUFFER_SIZE = 1 shl 20     // 1 MB read-ahead
-        private const val CHUNK = 64 * 1024          // safe for every SMB2 dialect
+        private const val CHUNK = Smb.SMALL_READ      // safe for every SMB2 dialect
+
+        /** Set once a big read failed; small reads from then on. */
+        @Volatile private var bigReadsFailed = false
     }
 }

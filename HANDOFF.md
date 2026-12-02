@@ -1,6 +1,6 @@
 # RandyFlix — Handoff Notes
 
-Last updated: 2026-12-01 (build 48). This document covers where the project stands, why it is built the way it is, and how to pick it up on a new machine.
+Last updated: 2026-12-02 (phone branch). This document covers where the project stands, why it is built the way it is, and how to pick it up on a new machine.
 
 ## 1. Current status
 
@@ -9,6 +9,7 @@ Last updated: 2026-12-01 (build 48). This document covers where the project stan
 | Code | In active use and development, on `main` at https://github.com/randaladams/randyflix |
 | Build | GitHub Actions passes. Latest is build 48 (`0.1.48`), 2026-11-30. |
 | APK | Published to the `latest` release: https://github.com/randaladams/randyflix/releases/download/latest/randyflix.apk |
+| Phone app | On the `phone` branch (2026-12-02): an Android phone build from the same code, plus remote access through Tailscale (§7, item 13). Published to `mobile-latest`: https://github.com/randaladams/randyflix/releases/download/mobile-latest/randyflix-mobile.apk. Not yet tested on the phone. |
 | On the Firestick | Installed and in use. Testing is ongoing as features land; the crash recorder reports problems (§7, item 11). |
 | Against the NAS shares | Working with `movies` and `tv`. Music is not tested yet: there's no music folder on the NAS. |
 
@@ -42,7 +43,7 @@ A sideloaded Fire TV app for browsing and playing my own movie and TV library, s
 | TV | Share `tv` = `/media/storage2` on the Pi. `<Show (Year)>/Season N/`. |
 | Music | Optional share or folder set in Settings → Connection. None exists on the NAS yet. |
 | RandyFlix folder | `movies/_randyflix` (`\\adamsnas\MOVIES\_randyflix`): `channels.m3u`, `catalog.m3u`, `backgrounds/`, `imdb.json`, `crash-log.txt`, `tools/` (the Pi scripts). The `_` keeps the library scan out of it. |
-| Phones | Hostnames like `adamsnas` don't resolve on a phone, so use the Pi's IP address. Phone layout is shelved. |
+| Phones | Android. Hostnames like `adamsnas` don't resolve on a phone, so the phone app uses the Pi's Tailscale address (`100.x.y.z`), which works at home and away. |
 | Metadata | tinyMediaManager v3 (last free version) writes Kodi `.nfo` files and local artwork. Coverage is partial: some titles have no `.nfo` or no subtitles, and file formats are mixed. |
 | GitHub | `randaladams/randyflix`, **public**. Default branch `main`. |
 | Dev PC (old) | Windows 11, no Android Studio. Git for Windows was installed at user scope with winget. |
@@ -65,6 +66,9 @@ A sideloaded Fire TV app for browsing and playing my own movie and TV library, s
 14. **The app records its own crashes.** Fire TV shows nothing when a sideloaded app crashes, so the app writes each crash (with the screen that was open and the app version) to the stick. On the next start it appends the crash to `crash-log.txt` on the share. That log is how crashes get reported and fixed. Build 48's TV show page fix came from it.
 15. **IMDb data is prepared offline on the Pi, not looked up by the app.** This follows decision 4 (no online scraping in the app). `imdb_update.py` streams IMDb's free non-commercial datasets (personal use) and keeps only titles in the library. It matches titles by the `.nfo` IMDb ID, falling back to the folder's "Title (Year)". The app reads the resulting `imdb.json` and caches it. A QR code stands in for a web link, because the stick has no practical browser. Unmatched titles get a QR code to an IMDb search instead.
 16. **Each tab screen manages its own focus and Back behavior.** The highlight must never get lost on a D-pad-only device. Several builds fixed "invisible focus" (see §7, items 9 and 11). Lesson learned: don't change a list from inside a focus listener while that list is being laid out. Post the change to run just after the layout pass instead, as the Music and Show screens now do.
+17. **The phone app is a product flavor, not a separate fork.** `app/build.gradle.kts` has a `device` dimension with `tv` and `phone` flavors; code checks `BuildConfig.PHONE` through `Device.isPhone`. One codebase means TV fixes reach the phone for free. The phone build has its own package (`com.randyflix.mobile`), so both can sit on one Android device and it never replaces the TV app.
+18. **The phone reuses the TV screens, sideways and scaled** rather than getting new layouts. `Device.wrap` sets the density so the phone's short side is 540dp, the same as a 1080p TV, so every screen fits as designed. Touch stands in for the remote: tap = Select, long-press = ☰ (it focuses the touched item and sends a Menu key, so all the existing ☰ menus work unchanged), ☰ buttons where a menu is about the whole screen, swipe up/down to change channel. The screen saver is off on the phone.
+19. **Remote access is Tailscale**, not port forwarding or a VPN server on the router. Nothing is exposed to the internet, the Pi 3 runs it easily, and the guest-only shares stay safe because only the tailnet can reach them. The phone build asks for reads up to the server's limit (capped at 1 MB) instead of 64 KB, because each read waits a full round trip on a mobile connection; if the server refuses, it falls back to 64 KB for the rest of the session. The TV build still reads 64 KB at a time.
 
 ## 5. How scanning works (quick reference)
 
@@ -82,13 +86,15 @@ A sideloaded Fire TV app for browsing and playing my own movie and TV library, s
 ## 6. Code map
 
 ```
-.github/workflows/build.yml      CI: build APK, upload artifact, refresh the "latest" release
-app/build.gradle.kts             versions, signing, dependencies
+.github/workflows/build.yml      CI: build TV + phone APKs; "latest" (TV, main only) and "mobile-latest" (phone, main and phone)
+app/build.gradle.kts             versions, signing, dependencies, tv/phone flavors
+app/src/phone/                   phone-only manifest (sideways) and app name
 app/randyflix.keystore           fixed sideload signing key (see decision 7)
 app/src/main/AndroidManifest.xml IntroActivity is the launcher
 app/src/main/res/raw/intro.mp4   startup clip
 pi/                              Pi scripts (copied to _randyflix/tools/): install.sh (cron), check_catalog.py, imdb_update.py
 com/randyflix/
+  Device.kt                      phone vs TV: screen scaling, full screen, long-press = ☰, ☰ buttons
   App.kt, Settings.kt            app start-up; settings (SharedPreferences)
   CrashLog.kt                    saves uncaught crashes; copies them to crash-log.txt on the share at next start
   smb/Smb.kt                     shared SMB connection: list/open/read, reconnect-and-retry
@@ -152,6 +158,11 @@ com/randyflix/
     - **Build 48:** fixed a crash on a TV show's page, found through the crash log from 0.1.46. When the episode list was redrawn mid-layout, the highlight jumped to a season button, whose focus listener then redrew the list again. Season buttons now act just after the redraw.
 
 12. **Live TV guide** (build 50, 2026-12-01; not yet tested on the Firestick): `GuideActivity` rewritten cable-box style — info and a live preview with sound on top (`preview_box` drawn over `preview_slot`, resized to full screen on Select without reloading the stream), Now/Next rows below (`item_guide_row.xml`), category chooser from the top button or Left (All channels = `LiveTv.LIST_EVERY`, Favorites, My channels, catalog categories). Opens on `Settings.lastChannel` / `lastChannelList`. Schedules come from `_randyflix/guide.json` (`data/Schedule.kt`), made every 6 hours by `pi/guide_update.py` from free XMLTV listings (i.mjh.nz Pluto US/BR, Samsung TV Plus, Roku; epgshare01 Plex, US2, BR1/BR2), matched by `guide-id`, tvg-id, an ID in the stream address, then name; 155 of 190 channels matched on 2026-12-01 (`guide-report.txt` lists the rest). install.sh schedules it (re-run on the Pi).
+13. **Phone app** (branch `phone`, 2026-12-02; not yet built or tested on a phone):
+    - Flavors and CI as in decisions 17–19. Pushes to `phone` publish only `mobile-latest`; the TV `latest` release is updated only from `main`.
+    - Touch: `Device.LongPressMenu` (hooked into `TvActivity.dispatchTouchEvent`), ☰ buttons in `TopBar` (movie/show pages, Music, Now Playing), `PlayerActivity` (top left) and `LiveActivity` (top right, plus swipe to change channel). `IntroActivity`: a tap skips.
+    - Remote: Tailscale on the Pi and phone; README "Watching away from home" has the steps. `Smb.maxReadSize` + `SmbDataSource` use large reads on the phone only.
+    - To do: install on the phone and try every screen; check that text and touch targets are big enough at the 540dp scale; set up Tailscale and try a movie over mobile data. When it's good, merge `phone` into `main` (that also publishes a TV build).
 
 ## 8. Moving to a new machine
 

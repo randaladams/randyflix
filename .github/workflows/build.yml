@@ -1,8 +1,13 @@
 name: Build APK
 
+# Builds both apps from one codebase:
+#   randyflix.apk         Fire TV app  -> "latest" release        (main only)
+#   randyflix-mobile.apk  phone app    -> "mobile-latest" release (main and the phone branch)
+# Pushes to the phone branch never touch the Fire TV download.
+
 on:
   push:
-    branches: [main]
+    branches: [main, phone]
   workflow_dispatch:
 
 jobs:
@@ -22,19 +27,24 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Build release APK
-        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Build release APKs (TV and phone)
+        run: gradle assembleTvRelease assemblePhoneRelease --no-daemon --stacktrace
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk randyflix.apk
+      - name: Rename APKs
+        run: |
+          cp app/build/outputs/apk/tv/release/app-tv-release.apk randyflix.apk
+          cp app/build/outputs/apk/phone/release/app-phone-release.apk randyflix-mobile.apk
 
       - uses: actions/upload-artifact@v6
         with:
-          name: randyflix-apk
-          path: randyflix.apk
+          name: randyflix-apks
+          path: |
+            randyflix.apk
+            randyflix-mobile.apk
 
-      # Keeps a "latest" release with the newest APK attached, so it has a stable download link.
-      - name: Publish to the "latest" release
+      # Stable download link for the Fire TV app (Downloader app on the stick).
+      - name: Publish the TV app to the "latest" release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,3 +53,15 @@ jobs:
             --title "RandyFlix build ${{ github.run_number }}" \
             --notes "Built from ${{ github.sha }}" \
             --latest
+
+      # Stable download link for the phone app.
+      - name: Publish the phone app to the "mobile-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mobile-latest --yes --cleanup-tag || true
+          gh release create mobile-latest randyflix-mobile.apk \
+            --title "RandyFlix Mobile build ${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Phone app built from ${{ github.ref_name }} at ${{ github.sha }}" \
+            --target ${{ github.sha }} \
+            --latest=false

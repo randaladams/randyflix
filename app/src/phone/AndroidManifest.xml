@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone app: every screen is held sideways (either way round), like the TV it was designed for.
+     Merged on top of src/main/AndroidManifest.xml. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <activity android:name=".ui.IntroActivity" android:screenOrientation="sensorLandscape" tools:replace="android:screenOrientation" />
+        <activity android:name=".ui.MainActivity" android:screenOrientation="sensorLandscape" tools:replace="android:screenOrientation" />
+        <activity android:name=".ui.GridActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.SearchActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.MovieActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.ShowActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.GuideActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.MusicActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.NowPlayingActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.SettingsActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.PlayerActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.LiveActivity" android:screenOrientation="sensorLandscape" />
+    </application>
+</manifest>

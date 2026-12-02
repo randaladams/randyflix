@@ -50,6 +50,19 @@ object Smb {
     @Volatile
     private var generation = 0
 
+    /**
+     * The largest single read the server agreed to, capped at 1 MB (64 KB before connecting or if
+     * unknown). Big reads matter away from home, where every read waits a full round trip.
+     */
+    fun maxReadSize(): Int = try {
+        (connection?.negotiatedProtocol?.maxReadSize ?: SMALL_READ).coerceIn(SMALL_READ, 1 shl 20)
+    } catch (_: Throwable) {
+        SMALL_READ
+    }
+
+    /** Every SMB2 server accepts reads this size. */
+    const val SMALL_READ = 64 * 1024
+
     /** Drops the connection (e.g. the server setting changed); the next request reconnects. */
     fun reset() {
         synchronized(lock) { disconnect() }

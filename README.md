@@ -43,6 +43,12 @@ Every push to `main` triggers GitHub Actions, which builds the APK and attaches 
 https://github.com/randaladams/randyflix/releases/download/latest/randyflix.apk
 ```
 
+The Android phone version (see [Phone app](#phone-app)) is built from both `main` and `phone` and goes to the **mobile-latest** release:
+
+```
+https://github.com/randaladams/randyflix/releases/download/mobile-latest/randyflix-mobile.apk
+```
+
 ## Installing on the Firestick (Fire OS 6)
 
 1. **Settings → My Fire TV → Developer Options**: turn on **ADB debugging** and **Apps from Unknown Sources**. On newer menus the second one is per-app, under "Install unknown apps".
@@ -111,15 +117,72 @@ The channels in `channels.m3u` appear in a **Live TV** row on the home screen: y
 | Home screen | Back | "Exit RandyFlix?" (Yes is selected; Back again exits) |
 | Episode list | Hold Select | Mark watched / unwatched, or a whole season |
 
+## Phone app
+
+The same code also builds **RandyFlix Mobile**, an Android phone version. It installs next to the Fire TV app (its package is `com.randyflix.mobile`) and keeps its own settings, index and watched marks.
+
+### Installing
+
+1. On the phone, open the mobile-latest link above in the browser and download `randyflix-mobile.apk`.
+2. Open the download. Android asks to allow your browser to **install unknown apps**: allow it, go back, and install.
+3. Updates install over the old version the same way.
+
+### How it looks and works
+
+- It runs sideways (landscape) and full screen, using the TV screens scaled to fit the phone, so everything the TV shows fits on the screen. Swipe in from an edge to see the phone's own bars.
+- **Tap** anything to open or play it. Tap a tab on the top bar to switch tabs. Back is the phone's Back gesture or button.
+- **Long-press** a poster, tile, episode or channel to get its ☰ menu (the TV remote's Menu button).
+- A round **☰ button** opens the menu where there is no single item to press: on movie and show pages, Music and Now Playing (top bar), and in the player and Live TV (top corner, shown with the controls).
+- **Live TV:** swipe up for the next channel, down for the previous one.
+- Tapping the intro skips it. There is no screen saver on the phone.
+
+## Watching away from home (Tailscale)
+
+The phone reaches the NAS from anywhere through [Tailscale](https://tailscale.com), a free private network (WireGuard) between your own devices. Nothing on the router changes, no ports are opened, and the shares are never on the internet: only devices signed in to your Tailscale account can reach the Pi.
+
+### 1. On the Pi (once)
+
+```
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+`tailscale up` prints a link: open it on any computer and sign in (Google, Microsoft, GitHub or Apple account). Then:
+
+- In the [Tailscale admin console](https://login.tailscale.com/admin/machines), open the Pi's **…** menu and choose **Disable key expiry**, so the Pi never drops off after 180 days.
+- Note the Pi's Tailscale address: `tailscale ip -4` on the Pi (it starts with `100.`).
+- Tailscale starts by itself after a reboot.
+
+Samba normally answers on every network the Pi has, including Tailscale. If `/etc/samba/smb.conf` has `bind interfaces only = yes`, add `tailscale0` to its `interfaces =` line and restart Samba (`sudo systemctl restart smbd`).
+
+Optional extra lock: let only the home network and Tailscale reach the shares. In the `[global]` section of `smb.conf` (use your home network's range):
+
+```
+hosts allow = 127.0.0.1 192.168.1.0/24 100.64.0.0/10
+```
+
+### 2. On the phone
+
+1. Install **Tailscale** from the Play Store and sign in with the same account. Turn it on (it shows as a VPN, with a key icon in the status bar).
+2. In RandyFlix Mobile, **Settings → Connection → Server**: the Pi's `100.x.y.z` Tailscale address. Share names are the same as on the TV (`movies`, `tv`).
+
+With Tailscale on, that one address works at home and away. At home Tailscale connects straight across the Wi-Fi; away it uses mobile data or whatever Wi-Fi you're on. Leave Tailscale on, or turn it on before opening RandyFlix. (Android allows one VPN at a time, so another VPN app can't run with it.)
+
+Hostnames like `adamsnas` don't work on the phone; use the address. Tailscale's MagicDNS name for the Pi usually works too, but the address is the sure thing.
+
+### Mobile data
+
+The app plays the original file with no shrinking, so a movie uses what the file is: roughly 1–2 GB an hour for a 720p or small 1080p file, 4–8 GB an hour for a full-quality 1080p one. Watch over Wi-Fi when you can. The phone app asks the Pi for large reads (up to 1 MB at a time) so streaming keeps up over slower connections; the Pi's upload speed is usually the limit away from home. Live TV channels come from the internet, not the Pi, so they don't go through Tailscale.
+
 ## Building locally (optional)
 
 Requires JDK 17, the Android SDK (platform 35) and Gradle 8.9+:
 
 ```
-gradle assembleRelease
+gradle assembleTvRelease assemblePhoneRelease
 ```
 
-The APK lands in `app/build/outputs/apk/release/`.
+The APKs land in `app/build/outputs/apk/tv/release/` and `app/build/outputs/apk/phone/release/`.
 
 ## Weekly channel guide check on the Pi
 

@@ -68,6 +68,21 @@ class IntroActivity : FragmentActivity() {
         return true
     }
 
+    // Phone app: scaled like the other screens, full screen, and a tap skips the intro.
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.randyflix.Device.wrap(newBase))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) com.randyflix.Device.fullScreen(this)
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_UP) openHome(animate = true)
+        return true
+    }
+
     override fun onStop() {
         super.onStop()
         // Left the app mid-intro (e.g. Home button): just close; the next launch starts fresh.

@@ -28,6 +28,26 @@ android {
         }
     }
 
+    // Two apps from one codebase: the Fire TV app and a phone version (held sideways, scaled to
+    // fit, touch controls). Both share the library, SMB and player code; see Device.kt.
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "PHONE", "false")
+        }
+        create("phone") {
+            dimension = "device"
+            applicationIdSuffix = ".mobile"
+            versionNameSuffix = "-mobile"
+            buildConfigField("boolean", "PHONE", "true")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

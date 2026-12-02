@@ -71,8 +71,11 @@ class PlayerActivity : TvActivity() {
         clock = Screen.bigClock(this)
         clock.visibility = View.GONE
         menu = PlayerMenu(this) { if (resumeAfterMenu) player?.playWhenReady = true }
+        // Phone app: a ☰ button (upper left) while the controls are showing; the clock is upper right.
+        val menuButton = com.randyflix.Device.addPlayerMenuButton(this)
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             controlsVisible = v == View.VISIBLE
+            menuButton?.visibility = v
             updateClock()
         })
     }

@@ -1,5 +1,6 @@
 package com.randyflix.ui
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -7,12 +8,14 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.fragment.app.FragmentActivity
+import com.randyflix.Device
 import com.randyflix.Settings
 import com.randyflix.data.Backgrounds
 import kotlin.random.Random
@@ -268,6 +271,31 @@ abstract class TvActivity : FragmentActivity() {
     /** The key-click setting this screen was built with; it's rebuilt if that changes. */
     private var clicksApplied = true
 
+    /** Phone app: long-press = ☰ on the tile or row under the finger. */
+    private val longPressMenu by lazy { Device.LongPressMenu(this) }
+
+    /** Phone app: lay the TV screen out scaled to fit the phone. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Device.wrap(newBase))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Device.fullScreen(this)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (Device.isPhone && longPressMenu.onTouch(event)) {
+            // The touch opened a menu: the view under the finger must not also see a tap.
+            val cancel = MotionEvent.obtain(event)
+            cancel.action = MotionEvent.ACTION_CANCEL
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         clicksApplied = KeyClicks.apply(this)
         super.onCreate(savedInstanceState)
@@ -281,7 +309,8 @@ abstract class TvActivity : FragmentActivity() {
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
-        if (!isFinishing) screenSaver = ScreenSaver(this, saverHoldsScreenOn) { saverAllowed() }
+        // No screen saver on the phone: it only wakes on remote buttons, and phones sleep on their own.
+        if (!isFinishing && !Device.isPhone) screenSaver = ScreenSaver(this, saverHoldsScreenOn) { saverAllowed() }
     }
 
     override fun onResume() {
@@ -291,6 +320,7 @@ abstract class TvActivity : FragmentActivity() {
             return
         }
         if (::screenSaver.isInitialized) screenSaver.onResume()
+        Device.fullScreen(this)
     }
 
     override fun onPause() {

@@ -101,6 +101,15 @@ class TopBar(
         views.last().nextFocusRightId = views.last().id
 
         addView(View(activity), LayoutParams(0, 1, 1f))   // pushes the clock to the right
+
+        // Phone app: a ☰ button for screens whose menu is about the whole screen (a movie or
+        // show page, Music, Now playing). On poster grids a long-press on the poster does it.
+        if (com.randyflix.Device.isPhone && ((!isTabRoot && activity !is GridActivity) || current == Tab.MUSIC)) {
+            val size = Format.dp(activity, 48)
+            addView(com.randyflix.Device.menuButton(activity), LayoutParams(size, size).apply {
+                marginEnd = Format.dp(activity, 20)
+            })
+        }
         clock.apply {
             background = null
             textSize = 34f

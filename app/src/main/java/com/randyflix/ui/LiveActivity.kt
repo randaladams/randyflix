@@ -87,6 +87,47 @@ class LiveActivity : FragmentActivity() {
         bannerName = findViewById(R.id.banner_name)
         bannerInfo = findViewById(R.id.banner_info)
         index = savedInstanceState?.getInt(STATE_INDEX) ?: channels.indexOfFirst { it.url == url }.coerceAtLeast(0)
+        // Phone app: ☰ button (upper right; the channel banner is upper left) while the controls show.
+        val menuButton = com.randyflix.Device.addPlayerMenuButton(this, android.view.Gravity.TOP or android.view.Gravity.END)
+        if (menuButton != null) {
+            playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> menuButton.visibility = v })
+        }
+    }
+
+    // ---- Phone app: scaled like the other screens, full screen, swipe up/down to change channel ----
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.randyflix.Device.wrap(newBase))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) com.randyflix.Device.fullScreen(this)
+    }
+
+    private var swipeX = 0f
+    private var swipeY = 0f
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (com.randyflix.Device.isPhone && player != null && !menu.isOpen) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { swipeX = event.rawX; swipeY = event.rawY }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - swipeX
+                    val dy = event.rawY - swipeY
+                    if (kotlin.math.abs(dy) > Format.dp(this, 80) && kotlin.math.abs(dy) > 2 * kotlin.math.abs(dx)) {
+                        // Swipe up = next channel (like Down on the remote), swipe down = previous.
+                        if (dy < 0) tune(index + 1) else tune(index - 1)
+                        val cancel = android.view.MotionEvent.obtain(event)
+                        cancel.action = android.view.MotionEvent.ACTION_CANCEL
+                        super.dispatchTouchEvent(cancel)
+                        cancel.recycle()
+                        return true
+                    }
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onStart() {
