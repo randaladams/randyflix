@@ -43,7 +43,7 @@ Every push to `main` triggers GitHub Actions, which builds the APK and attaches 
 https://github.com/randaladams/randyflix/releases/download/latest/randyflix.apk
 ```
 
-The Android phone version (see [Phone app](#phone-app)) is built from both `main` and `phone` and goes to the **mobile-latest** release:
+The Android phone version (see [Phone app](#phone-app)) is built from `main` too and goes to the **mobile-latest** release:
 
 ```
 https://github.com/randaladams/randyflix/releases/download/mobile-latest/randyflix-mobile.apk
@@ -146,6 +146,14 @@ The phone reaches the NAS from anywhere through [Tailscale](https://tailscale.co
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
 ```
+
+On Raspbian **Buster**, `apt-get update` fails with "no longer has a Release file" because Buster's packages moved. Point apt at the new server, then run the install line again:
+
+```
+sudo sed -i 's|raspbian.raspberrypi.org|legacy.raspbian.org|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+```
+
+(`sudo: unable to resolve host adamsnas` is harmless; `echo "127.0.1.1 adamsnas" | sudo tee -a /etc/hosts` stops it.)
 
 `tailscale up` prints a link: open it on any computer and sign in (Google, Microsoft, GitHub or Apple account). Then:
 

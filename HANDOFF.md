@@ -9,7 +9,7 @@ Last updated: 2026-12-02 (phone branch). This document covers where the project 
 | Code | In active use and development, on `main` at https://github.com/randaladams/randyflix |
 | Build | GitHub Actions passes. Latest is build 48 (`0.1.48`), 2026-11-30. |
 | APK | Published to the `latest` release: https://github.com/randaladams/randyflix/releases/download/latest/randyflix.apk |
-| Phone app | On the `phone` branch (2026-12-02): an Android phone build from the same code, plus remote access through Tailscale (§7, item 13). Published to `mobile-latest`: https://github.com/randaladams/randyflix/releases/download/mobile-latest/randyflix-mobile.apk. Not yet tested on the phone. |
+| Phone app | Merged into `main` (2026-12-02): an Android phone build from the same code, plus remote access through Tailscale (§7, item 13). Published to `mobile-latest`: https://github.com/randaladams/randyflix/releases/download/mobile-latest/randyflix-mobile.apk. Installed and working on the phone, at home and away through Tailscale. |
 | On the Firestick | Installed and in use. Testing is ongoing as features land; the crash recorder reports problems (§7, item 11). |
 | Against the NAS shares | Working with `movies` and `tv`. Music is not tested yet: there's no music folder on the NAS. |
 
@@ -158,11 +158,12 @@ com/randyflix/
     - **Build 48:** fixed a crash on a TV show's page, found through the crash log from 0.1.46. When the episode list was redrawn mid-layout, the highlight jumped to a season button, whose focus listener then redrew the list again. Season buttons now act just after the redraw.
 
 12. **Live TV guide** (build 50, 2026-12-01; not yet tested on the Firestick): `GuideActivity` rewritten cable-box style — info and a live preview with sound on top (`preview_box` drawn over `preview_slot`, resized to full screen on Select without reloading the stream), Now/Next rows below (`item_guide_row.xml`), category chooser from the top button or Left (All channels = `LiveTv.LIST_EVERY`, Favorites, My channels, catalog categories). Opens on `Settings.lastChannel` / `lastChannelList`. Schedules come from `_randyflix/guide.json` (`data/Schedule.kt`), made every 6 hours by `pi/guide_update.py` from free XMLTV listings (i.mjh.nz Pluto US/BR, Samsung TV Plus, Roku; epgshare01 Plex, US2, BR1/BR2), matched by `guide-id`, tvg-id, an ID in the stream address, then name; 155 of 190 channels matched on 2026-12-01 (`guide-report.txt` lists the rest). install.sh schedules it (re-run on the Pi).
-13. **Phone app** (branch `phone`, 2026-12-02; not yet built or tested on a phone):
+13. **Phone app** (2026-12-02, merged into `main`; working on the phone, including over Tailscale):
     - Flavors and CI as in decisions 17–19. Pushes to `phone` publish only `mobile-latest`; the TV `latest` release is updated only from `main`.
     - Touch: `Device.LongPressMenu` (hooked into `TvActivity.dispatchTouchEvent`), ☰ buttons in `TopBar` (movie/show pages, Music, Now Playing), `PlayerActivity` (top left) and `LiveActivity` (top right, plus swipe to change channel). `IntroActivity`: a tap skips.
     - Remote: Tailscale on the Pi and phone; README "Watching away from home" has the steps. `Smb.maxReadSize` + `SmbDataSource` use large reads on the phone only.
-    - To do: install on the phone and try every screen; check that text and touch targets are big enough at the 540dp scale; set up Tailscale and try a movie over mobile data. When it's good, merge `phone` into `main` (that also publishes a TV build).
+    - Tailscale is installed on the Pi (Raspbian Buster) and runs at boot; key expiry should stay disabled. Buster's packages moved to `legacy.raspbian.org`, so `/etc/apt/sources.list` was pointed there, and `127.0.1.1 adamsnas` was added to `/etc/hosts`.
+    - Development continues on `main`; both APKs build from it. The `phone` branch is no longer needed.
 
 ## 8. Moving to a new machine
 
