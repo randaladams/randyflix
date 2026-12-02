@@ -156,3 +156,18 @@ non-commercial datasets (personal use): titles are matched by the IMDb ID in the
 by the folder's "Title (Year)". Titles it can't match get a QR code to an IMDb search instead.
 `install.sh` schedules it Sundays 3:00 AM (re-run install.sh to add it).
 
+## Live TV guide
+
+Live TV opens on the last channel you watched, playing with sound. The top shows the highlighted
+channel and what's on (from the schedule), with a live preview on the right; below, one row per
+channel with what's on now (and how far through it is) and next. Moving through the rows switches
+the preview after half a second. **Select** makes the picture full screen (Up/Down change channel,
+☰ for favorites, captions and picture size, Back to return to the guide). **Left**, or the button
+at the top, picks the category.
+
+Schedules come from `_randyflix/guide.json`, made every 6 hours on the Pi by `pi/guide_update.py`
+from free program listings (Pluto TV, Samsung TV Plus, Roku, Plex and others). It matches whatever
+is in `channels.m3u` and `catalog.m3u` at the time, so added channels get a schedule on the next
+run when one exists; `guide-report.txt` lists the channels without one. To point a channel at a
+listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
+

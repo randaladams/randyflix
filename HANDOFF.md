@@ -151,6 +151,8 @@ com/randyflix/
     - **IMDb info (47):** decision 15. `pi/imdb_update.py` and the updated `install.sh` must be copied to `_randyflix/tools/`, then run `install.sh` again on the Pi to add the Sunday 3:00 AM job. Settings → About shows how many titles have IMDb info and when it was built. **Check on the stick** that `imdb.json` exists and that ☰ → IMDb info appears on movies, shows, Continue Watching and in the player.
     - **Build 48:** fixed a crash on a TV show's page, found through the crash log from 0.1.46. When the episode list was redrawn mid-layout, the highlight jumped to a season button, whose focus listener then redrew the list again. Season buttons now act just after the redraw.
 
+12. **Live TV guide** (build 50, 2026-12-01; not yet tested on the Firestick): `GuideActivity` rewritten cable-box style — info and a live preview with sound on top (`preview_box` drawn over `preview_slot`, resized to full screen on Select without reloading the stream), Now/Next rows below (`item_guide_row.xml`), category chooser from the top button or Left (All channels = `LiveTv.LIST_EVERY`, Favorites, My channels, catalog categories). Opens on `Settings.lastChannel` / `lastChannelList`. Schedules come from `_randyflix/guide.json` (`data/Schedule.kt`), made every 6 hours by `pi/guide_update.py` from free XMLTV listings (i.mjh.nz Pluto US/BR, Samsung TV Plus, Roku; epgshare01 Plex, US2, BR1/BR2), matched by `guide-id`, tvg-id, an ID in the stream address, then name; 155 of 190 channels matched on 2026-12-01 (`guide-report.txt` lists the rest). install.sh schedules it (re-run on the Pi).
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
