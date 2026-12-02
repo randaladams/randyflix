@@ -10,10 +10,11 @@ import java.net.SocketTimeoutException
 import kotlin.random.Random
 
 /**
- * Finds the server by name the way Windows does on a home network. Android 7 (Fire OS) looks
- * names up only through the router's DNS, which usually doesn't know "adamsnas". Samba on the Pi
- * answers Windows-style NetBIOS name queries, so when the normal lookup fails we broadcast
- * "who is ADAMSNAS?" on the local network and use the address that answers.
+ * Finds the server by name the way computers do on a home network. Android 7 (Fire OS) looks
+ * names up only through the router's DNS, which usually doesn't know "adamsnas". When that fails:
+ * - "adamsnas.local": an mDNS query (what Macs, iPhones and Windows do; the Pi's Avahi answers),
+ * - "adamsnas": a NetBIOS name query (what Windows does; Samba on the Pi answers),
+ * each falling back to the other, and the address that answers is used.
  */
 object NameLookup {
     @Volatile private var cache: Pair<String, String>? = null   // name -> IP address
@@ -28,10 +29,77 @@ object NameLookup {
             // fall through to NetBIOS
         }
         cache?.let { (name, ip) -> if (name.equals(h, true)) return ip }
-        val ip = netbios(h.removeSuffix(".local").substringBefore('.'))
+        val base = h.removeSuffix(".").removeSuffix(".local").substringBefore('.')
+        val ip = (if (h.endsWith(".local", true)) mdns("$base.local") ?: netbios(base)
+        else netbios(base) ?: mdns("$base.local"))
             ?: throw java.net.UnknownHostException("Can't find \"$h\" on the network")
         cache = h to ip
         return ip
+    }
+
+    /**
+     * An mDNS query for [host] ("adamsnas.local") sent to the local multicast group. Sent from an
+     * ordinary port, so the answer comes straight back to us (no multicast listening needed).
+     */
+    private fun mdns(host: String): String? {
+        val id = Random.nextInt(1, 0xFFFF)
+        val q = java.io.ByteArrayOutputStream()
+        q.write(byteArrayOf((id shr 8).toByte(), id.toByte(), 0, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+        for (label in host.split('.').filter { it.isNotEmpty() }) {
+            val b = label.toByteArray(Charsets.UTF_8)
+            q.write(b.size)
+            q.write(b)
+        }
+        q.write(byteArrayOf(0, 0, 1, 0x80.toByte(), 1))   // end of name, type A, class IN (unicast reply)
+        val packet = q.toByteArray()
+        DatagramSocket().use { s ->
+            s.soTimeout = 1200
+            repeat(2) {
+                runCatching { s.send(DatagramPacket(packet, packet.size, InetSocketAddress(InetAddress.getByName("224.0.0.251"), 5353))) }
+                val buf = ByteArray(1500)
+                val end = System.currentTimeMillis() + 1200
+                while (System.currentTimeMillis() < end) {
+                    val p = DatagramPacket(buf, buf.size)
+                    try {
+                        s.receive(p)
+                    } catch (e: SocketTimeoutException) {
+                        break
+                    }
+                    runCatching { mdnsAnswer(buf, p.length) }.getOrNull()?.let { return it }
+                }
+            }
+        }
+        return null
+    }
+
+    /** The first IPv4 (A record) answer in an mDNS response, or null. */
+    private fun mdnsAnswer(b: ByteArray, len: Int): String? {
+        val u = { i: Int -> b[i].toInt() and 0xFF }
+        if (len < 12 || u(2) and 0x80 == 0) return null
+        val questions = u(4) shl 8 or u(5)
+        val answers = u(6) shl 8 or u(7)
+        fun skipName(start: Int): Int {
+            var i = start
+            while (i < len) {
+                val l = u(i)
+                if (l == 0) return i + 1
+                if (l and 0xC0 == 0xC0) return i + 2
+                i += l + 1
+            }
+            return len
+        }
+        var i = 12
+        repeat(questions) { i = skipName(i) + 4 }
+        repeat(answers) {
+            i = skipName(i)
+            if (i + 10 > len) return null
+            val type = u(i) shl 8 or u(i + 1)
+            val rdLen = u(i + 8) shl 8 or u(i + 9)
+            i += 10
+            if (type == 1 && rdLen == 4 && i + 4 <= len) return "${u(i)}.${u(i + 1)}.${u(i + 2)}.${u(i + 3)}"
+            i += rdLen
+        }
+        return null
     }
 
     /** A NetBIOS name query broadcast on the local network (UDP 137). */
