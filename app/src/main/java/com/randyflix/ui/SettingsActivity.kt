@@ -58,6 +58,9 @@ class SettingsActivity : TvActivity() {
                         "${MusicLibrary.artists().size} artists, ${MusicLibrary.playlists().size} playlists." +
                         (MusicPlayer.current.value?.let { "\nNow playing: ${it.title} · ${it.artist}" + if (MusicPlayer.isPlaying) "" else " (paused)" } ?: "")
                 else "Music: off (set the Music folder under Connection).") +
+                "\nTV guide: " + (if (com.randyflix.data.Schedule.count > 0)
+                    "${com.randyflix.data.Schedule.count} channels with a schedule (updated ${com.randyflix.data.Schedule.updated?.replace('T', ' ') ?: "?"})"
+                else com.randyflix.data.Schedule.error?.let { "couldn't read it: $it" } ?: "not loaded yet") +
                 "\nIMDb info: " + (if (com.randyflix.data.Imdb.count > 0)
                     "${com.randyflix.data.Imdb.count} movies and shows (updated ${com.randyflix.data.Imdb.updated?.replace('T', ' ') ?: "?"})"
                 else "none yet (made weekly on the Pi by imdb_update.py)") +
@@ -278,6 +281,15 @@ class SettingsActivity : TvActivity() {
                             "✓ Channel guide ($path): ${M3u.parse(text, "").size} channels"
                         } catch (e: Exception) {
                             "⚠ Channel guide ($path): ${Scanner.describe(e)}"
+                        }
+                    }
+                    Settings.appFolder.takeIf { it.isNotBlank() }?.let { folder ->
+                        lines += try {
+                            val text = Smb.readBytes("$folder/guide.json").toString(Charsets.UTF_8)
+                            val n = org.json.JSONObject(text).optJSONObject("channels")?.length() ?: 0
+                            "✓ TV guide ($folder/guide.json): $n channels with a schedule"
+                        } catch (e: Exception) {
+                            "⚠ TV guide ($folder/guide.json): ${Scanner.describe(e)}"
                         }
                     }
                     Settings.backgroundsFolder.takeIf { it.isNotBlank() }?.let { path ->

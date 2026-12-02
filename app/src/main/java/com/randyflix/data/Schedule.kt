@@ -27,7 +27,20 @@ object Schedule {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var cache: File
     @Volatile private var byUrl: Map<String, List<Program>> = emptyMap()
-    @Volatile private var lastRead = 0L
+    @Volatile private var lastRead = 0L      // last successful read from the share
+    @Volatile private var lastTry = 0L
+    @Volatile private var reading = false
+
+    /** Why the last read failed (for Settings → About), or null. */
+    @Volatile var error: String? = null
+        private set
+
+    /** When the Pi last made guide.json ("2026-12-01T18:26"), or null. */
+    @Volatile var updated: String? = null
+        private set
+
+    /** Channels with a schedule. */
+    val count: Int get() = byUrl.size
 
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
@@ -37,18 +50,29 @@ object Schedule {
         scope.launch { runCatching { if (cache.exists()) parse(cache.readText()) } }
     }
 
-    /** Re-reads guide.json from the share, at most every half hour unless [force]. */
+    /**
+     * Re-reads guide.json from the share: after half an hour since the last good read, or [force].
+     * A failed read is tried again on the next call (at most once a minute), not half an hour later.
+     */
     fun refresh(force: Boolean = false) {
         val folder = Settings.appFolder
-        if (folder.isBlank()) return
+        if (folder.isBlank() || reading) return
         val now = System.currentTimeMillis()
         if (!force && now - lastRead < 30 * 60_000) return
-        lastRead = now
+        if (now - lastTry < 60_000) return
+        lastTry = now
+        reading = true
         scope.launch {
-            runCatching {
+            try {
                 val text = Smb.readBytes("$folder/guide.json").toString(Charsets.UTF_8)
                 parse(text)
-                cache.writeText(text)
+                lastRead = System.currentTimeMillis()
+                error = null
+                runCatching { cache.writeText(text) }
+            } catch (e: Throwable) {
+                error = "guide.json in $folder: " + if (e is Exception) Scanner.describe(e) else e.toString()
+            } finally {
+                reading = false
             }
         }
     }
@@ -64,7 +88,9 @@ object Schedule {
         byUrl[url]?.firstOrNull { it.start >= (now(url, at)?.stop ?: at) }
 
     private fun parse(text: String) {
-        val chans = JSONObject(text).optJSONObject("channels") ?: return
+        val root = JSONObject(text)
+        val chans = root.optJSONObject("channels") ?: return
+        updated = root.optString("updated").ifEmpty { null }
         val out = HashMap<String, List<Program>>(chans.length() * 2)
         for (url in chans.keys()) {
             val a = chans.getJSONArray(url)

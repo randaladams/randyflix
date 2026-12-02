@@ -82,6 +82,7 @@ class GuideActivity : TvActivity() {
     private val countWatch = Runnable { counted?.let { LiveTv.countWatch(it) } }
     private val minute = object : Runnable {
         override fun run() {
+            if (Schedule.count == 0) Schedule.refresh()   // retries a failed read (once a minute at most)
             updateStrip()
             if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount)   // progress, now/next
             channels.getOrNull(index)?.let { showInfo(it) }
@@ -146,7 +147,7 @@ class GuideActivity : TvActivity() {
     // while another screen is playing.
     override fun onResume() {
         super.onResume()
-        Schedule.refresh()
+        Schedule.refresh(force = Schedule.count == 0)
         val p = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setEnableDecoderFallback(true))
             .setMediaSourceFactory(DefaultMediaSourceFactory(StreamDataSource.Factory(http)))
             // Takes the speakers like any player (music pauses).
