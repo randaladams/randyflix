@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One channel in the Live TV guide: logo | name | now (with progress) | next.
+     A channel without a schedule shows one wide cell instead of now and next.
+     Cells follow the row's highlight (duplicateParentState). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:layout_marginBottom="4dp"
+    android:focusable="true"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="76dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/guide_cell_bg"
+        android:duplicateParentState="true">
+
+        <ImageView
+            android:id="@+id/g_logo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:padding="5dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/g_name"
+        style="@style/GuideCell"
+        android:layout_width="144dp"
+        android:layout_marginStart="4dp" />
+
+    <FrameLayout
+        android:id="@+id/g_now_cell"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:background="@drawable/guide_cell_bg"
+        android:duplicateParentState="true">
+
+        <TextView
+            android:id="@+id/g_now"
+            style="@style/GuideCell"
+            android:layout_width="match_parent"
+            android:background="@null" />
+
+        <ProgressBar
+            android:id="@+id/g_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom"
+            android:max="1000"
+            android:progressBackgroundTint="@android:color/transparent"
+            android:progressTint="@color/accent" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/g_next"
+        style="@style/GuideCell"
+        android:layout_width="0dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="0.72" />
+
+    <!-- No schedule: category and a note, across both columns. -->
+    <TextView
+        android:id="@+id/g_wide"
+        style="@style/GuideCell"
+        android:layout_width="0dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1.72"
+        android:visibility="gone" />
+</LinearLayout>

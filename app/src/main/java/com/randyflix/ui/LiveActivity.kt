@@ -161,8 +161,9 @@ class LiveActivity : FragmentActivity() {
         showBanner(ch, position(ch))
     }
 
-    /** "2 of 5 · Favorites · Novelas" */
+    /** "Now: CBS Mornings · until 9:00 AM · 2 of 5 · Favorites" */
     private fun position(ch: Channel): String = listOfNotNull(
+        com.randyflix.data.Schedule.now(ch.url)?.let { "Now: ${it.title} · until ${Format.timeOfDay(it.stop)}" },
         "${index + 1} of ${channels.size}",
         LiveTv.listName(listKind),
         ch.groups.joinToString(", ").ifEmpty { null },

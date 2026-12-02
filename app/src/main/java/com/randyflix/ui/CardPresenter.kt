@@ -70,7 +70,8 @@ class CardPresenter : Presenter() {
             }
             is Channel -> {
                 card.titleText = item.name
-                card.contentText = item.groups.joinToString(", ").ifEmpty { "Live" }
+                card.contentText = com.randyflix.data.Schedule.now(item.url)?.title
+                    ?: item.groups.joinToString(", ").ifEmpty { "Live" }
                 card.setMainImageDimensions(wideW, wideH)
                 card.setMainImageScaleType(ImageView.ScaleType.FIT_CENTER)
                 ImageLoader.load(card.mainImageView, item.logo, wideW, placeholder = R.drawable.ic_tv)

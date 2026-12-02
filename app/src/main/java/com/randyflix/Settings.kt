@@ -77,6 +77,15 @@ object Settings {
         if (mode == "NORMAL") prefs.edit().remove("picture:$key").apply() else put("picture:$key", mode)
     }
 
+    /** Live TV: the last channel watched (stream address) and the list it was in, to start there. */
+    var lastChannel: String
+        get() = str("live_last", "")
+        set(v) = prefs.edit().putString("live_last", v).apply()
+
+    var lastChannelList: String
+        get() = str("live_list", "every")
+        set(v) = prefs.edit().putString("live_list", v).apply()
+
     var autoPlayNext: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(v) = prefs.edit().putBoolean("autoplay", v).apply()

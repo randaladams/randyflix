@@ -46,6 +46,11 @@ object Format {
     fun episodeCode(season: Int, episode: Int): String =
         if (season == 0) "Special $episode" else "S${season}E$episode"
 
+    /** "7:30 PM" (or "19:30" with the 24-hour clock setting). */
+    fun timeOfDay(ms: Long): String =
+        java.text.SimpleDateFormat(if (com.randyflix.Settings.clock24) "HH:mm" else "h:mm a", java.util.Locale.getDefault())
+            .format(java.util.Date(ms))
+
     fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
 
     fun videoInfo(codec: String?, height: Int?, audio: String?): String? {

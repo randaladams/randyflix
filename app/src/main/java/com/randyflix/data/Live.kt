@@ -114,6 +114,8 @@ object LiveTv {
     const val LIST_FAVORITES = "favorites"
     /** My channels. */
     const val LIST_ALL = "all"
+    /** Every channel: your playlist and the whole catalog. */
+    const val LIST_EVERY = "every"
     /** Prefix for a guide category's list, e.g. "cat:News". */
     const val LIST_CATEGORY = "cat:"
 
@@ -265,8 +267,13 @@ object LiveTv {
 
     fun category(name: String): List<Channel> = catalog.filter { it.groups.firstOrNull() == name }.distinctBy { it.url }
 
-    /** Favorites, My channels, or one guide category. */
+    /** Every channel the app knows (playlist and catalog), by name. */
+    fun everything(): List<Channel> =
+        known().values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+    /** All channels, Favorites, My channels, or one guide category. */
     fun list(kind: String?): List<Channel> = when {
+        kind == LIST_EVERY -> everything()
         kind == LIST_FAVORITES -> favorites()
         kind != null && kind.startsWith(LIST_CATEGORY) -> category(kind.removePrefix(LIST_CATEGORY))
         else -> all()
@@ -274,6 +281,7 @@ object LiveTv {
 
     /** "Favorites", "My channels" or the category name, for the channel banner. */
     fun listName(kind: String?): String = when {
+        kind == LIST_EVERY -> "All channels"
         kind == LIST_FAVORITES -> "Favorites"
         kind != null && kind.startsWith(LIST_CATEGORY) -> kind.removePrefix(LIST_CATEGORY)
         else -> "My channels"

@@ -1,73 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Channel guide: categories | channels | live preview. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Live TV: the highlighted channel's info and live preview on top, channel rows (Now / Next)
+     below. The preview box sits over preview_slot and grows to full screen on Select. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/guide_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:paddingLeft="48dp"
-    android:paddingTop="92dp"
-    android:paddingRight="48dp"
-    android:paddingBottom="24dp">
+    android:layout_height="match_parent">
 
-    <!-- Categories -->
     <LinearLayout
-        android:layout_width="220dp"
+        android:id="@+id/guide_main"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingLeft="40dp"
+        android:paddingTop="84dp"
+        android:paddingRight="40dp"
+        android:paddingBottom="14dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="Channel guide"
-            android:textColor="@color/text_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <ScrollView
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:focusable="false"
-            android:scrollbars="none">
+            android:layout_height="236dp"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:id="@+id/categories"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
-    </LinearLayout>
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-    <!-- Channels in the chosen category -->
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+                <Button
+                    android:id="@+id/category_chip"
+                    style="@style/TvButton"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="4dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="4dp"
+                    android:text="All channels  ▾"
+                    android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/list_title"
-            android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/ch_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/ch_now"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/ch_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/ch_desc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="3"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/ch_marks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:maxLines="1"
+                    android:textColor="@color/text_dim"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Where the preview box goes (it's drawn on top, from guide_root). -->
+            <View
+                android:id="@+id/preview_slot"
+                android:layout_width="420dp"
+                android:layout_height="236dp"
+                android:layout_marginStart="24dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="16sp" />
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/strip_date"
+                android:layout_width="224dp"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/strip_now"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.72"
+                android:text="Next"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/channels"
+            android:id="@+id/guide_rows"
             android:layout_width="match_parent"
             android:layout_height="0dp"
+            android:layout_marginTop="4dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingTop="4dp"
             android:paddingBottom="4dp" />
 
         <TextView
-            android:id="@+id/empty"
+            android:id="@+id/guide_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text_secondary"
@@ -75,58 +146,83 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Live preview of the highlighted channel (muted) -->
-    <LinearLayout
-        android:layout_width="400dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+    <!-- The live picture: preview size over preview_slot, or the whole screen. -->
+    <FrameLayout
+        android:id="@+id/preview_box"
+        android:layout_width="420dp"
+        android:layout_height="236dp"
+        android:background="@android:color/black">
 
-        <FrameLayout
-            android:layout_width="400dp"
-            android:layout_height="225dp"
-            android:background="@android:color/black">
-
-            <androidx.media3.ui.PlayerView
-                android:id="@+id/preview"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:focusable="false"
-                app:show_buffering="when_playing"
-                app:use_controller="false" />
-
-            <TextView
-                android:id="@+id/preview_note"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
-        </FrameLayout>
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:focusable="false"
+            app:show_buffering="when_playing"
+            app:use_controller="false" />
 
         <TextView
-            android:id="@+id/preview_name"
-            android:layout_width="match_parent"
+            android:id="@+id/preview_note"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:maxLines="2"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/preview_info"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_gravity="center"
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
-        <TextView
+        <!-- Full screen: channel and what's on, for a few seconds after changing channel. -->
+        <LinearLayout
+            android:id="@+id/fs_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Select to watch  ·  ☰ for My channels and Favorites"
-            android:textColor="@color/text_dim"
-            android:textSize="13sp" />
-    </LinearLayout>
-</LinearLayout>
+            android:layout_gravity="bottom"
+            android:background="@drawable/scrim"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="48dp"
+            android:paddingTop="40dp"
+            android:paddingRight="48dp"
+            android:paddingBottom="32dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/fs_logo"
+                android:layout_width="120dp"
+                android:layout_height="68dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/fs_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/fs_now"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/fs_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>
