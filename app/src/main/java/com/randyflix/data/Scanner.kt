@@ -435,6 +435,11 @@ class Scanner(
         }
 
         fun describe(e: Throwable): String {
+            // The server's name couldn't be looked up (the message is just the name).
+            if (e is java.net.UnknownHostException || e.cause is java.net.UnknownHostException) {
+                return "Can't find the server \"${com.randyflix.Settings.host}\" on the network. " +
+                    "Check it's on, or enter its IP address (like 192.168.1.253) as the Server."
+            }
             val msg = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
             return msg.lineSequence().first().take(200)
         }

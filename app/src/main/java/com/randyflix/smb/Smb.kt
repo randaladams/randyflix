@@ -84,7 +84,8 @@ object Smb {
                 .withSoTimeout(25, TimeUnit.SECONDS)
                 .build()
         ).also { client = it }
-        val newConn = c.connect(Settings.host)
+        // By name when the network can look it up, otherwise the address the server itself gives.
+        val newConn = c.connect(NameLookup.resolve(Settings.host))
         // Shares are open: guest first, anonymous as a fallback.
         val newSess = try {
             newConn.authenticate(AuthenticationContext.guest())
