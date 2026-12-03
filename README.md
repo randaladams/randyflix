@@ -132,7 +132,8 @@ The same code also builds **RandyFlix Mobile**, an Android phone version. It ins
 - It runs sideways (landscape) and full screen, using the TV screens scaled to fit the phone, so everything the TV shows fits on the screen. Swipe in from an edge to see the phone's own bars.
 - **Tap** anything to open or play it. Tap a tab on the top bar to switch tabs. Back is the phone's Back gesture or button.
 - **Long-press** a poster, tile, episode or channel to get its ☰ menu (the TV remote's Menu button).
-- A round **☰ button** opens the menu where there is no single item to press: on movie and show pages, Music and Now Playing (top bar), and in the player and Live TV (top corner, shown with the controls).
+- A round **☰ button** opens the menu where there is no single item to press: on movie and show pages, Music and Now Playing (top bar).
+- **While watching** (movies, shows, Live TV): tap the screen to show the controls and three round buttons in the top corner: **☰** menu, **❚❚ / ▶** pause and play, and **■ stop**, which leaves the player (a movie or show remembers where you stopped). Play on Live TV jumps back to live.
 - **Live TV:** swipe up for the next channel, down for the previous one.
 - Tapping the intro skips it. There is no screen saver on the phone.
 
@@ -172,9 +173,12 @@ hosts allow = 127.0.0.1 192.168.1.0/24 100.64.0.0/10
 ### 2. On the phone
 
 1. Install **Tailscale** from the Play Store and sign in with the same account. Turn it on (it shows as a VPN, with a key icon in the status bar).
-2. In RandyFlix Mobile, **Settings → Connection → Server**: the Pi's `100.x.y.z` Tailscale address. Share names are the same as on the TV (`movies`, `tv`).
+2. In RandyFlix Mobile, **Settings → Connection**:
+   - **Home server**: the Pi's address on the home Wi-Fi (e.g. `192.168.1.20`; `hostname -I` on the Pi shows it).
+   - **Away from home**: the Pi's `100.x.y.z` Tailscale address.
+   - Share names are the same as on the TV (`movies`, `tv`).
 
-With Tailscale on, that one address works at home and away. At home Tailscale connects straight across the Wi-Fi; away it uses mobile data or whatever Wi-Fi you're on. Leave Tailscale on, or turn it on before opening RandyFlix. (Android allows one VPN at a time, so another VPN app can't run with it.)
+On each connection the app tries the home address first. If the Pi answers there (you're home), it connects directly and Tailscale doesn't need to be on. If not, it uses the Tailscale address, so turn Tailscale on before watching away from home. **Save and test connection** says which one it used. Moving between Wi-Fi and mobile data switches over by itself (a video may pause for a few seconds while it reconnects). Android allows one VPN at a time, so another VPN app can't run with Tailscale.
 
 Hostnames like `adamsnas` don't work on the phone; use the address. Tailscale's MagicDNS name for the Pi usually works too, but the address is the sure thing.
 

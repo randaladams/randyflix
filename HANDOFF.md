@@ -163,6 +163,8 @@ com/randyflix/
     - Touch: `Device.LongPressMenu` (hooked into `TvActivity.dispatchTouchEvent`), ☰ buttons in `TopBar` (movie/show pages, Music, Now Playing), `PlayerActivity` (top left) and `LiveActivity` (top right, plus swipe to change channel). `IntroActivity`: a tap skips.
     - Remote: Tailscale on the Pi and phone; README "Watching away from home" has the steps. `Smb.maxReadSize` + `SmbDataSource` use large reads on the phone only.
     - Tailscale is installed on the Pi (Raspbian Buster) and runs at boot; key expiry should stay disabled. Buster's packages moved to `legacy.raspbian.org`, so `/etc/apt/sources.list` was pointed there, and `127.0.1.1 adamsnas` was added to `/etc/hosts`.
+    - Phone players (2026-12-03): `Device.PlayerButtons` puts ☰, pause/play and stop in a top corner while the controls show (4 s on the phone); Live TV's play jumps back to live.
+    - Home/away (2026-12-03): Settings → Connection on the phone has a Home server (LAN address) and an Away address (Tailscale). `Smb.connect` tries the home address with a 1.5 s check of port 445, then the away one, on every reconnect; `Smb.connectedVia` is shown by the connection test. The TV ignores the away address.
     - Development continues on `main`; both APKs build from it. The `phone` branch is no longer needed.
 
 ## 8. Moving to a new machine

@@ -87,10 +87,14 @@ class LiveActivity : FragmentActivity() {
         bannerName = findViewById(R.id.banner_name)
         bannerInfo = findViewById(R.id.banner_info)
         index = savedInstanceState?.getInt(STATE_INDEX) ?: channels.indexOfFirst { it.url == url }.coerceAtLeast(0)
-        // Phone app: ☰ button (upper right; the channel banner is upper left) while the controls show.
-        val menuButton = com.randyflix.Device.addPlayerMenuButton(this, android.view.Gravity.TOP or android.view.Gravity.END)
-        if (menuButton != null) {
-            playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> menuButton.visibility = v })
+        // Phone app: ☰, pause/play and stop buttons (upper right; the channel banner is upper left)
+        // while the controls show. Play after a pause jumps back to live.
+        val buttons = com.randyflix.Device.PlayerButtons.add(
+            this, android.view.Gravity.TOP or android.view.Gravity.END, { player },
+        ) { p -> p.seekToDefaultPosition(); p.play() }
+        if (buttons != null) {
+            playerView.controllerShowTimeoutMs = 4000
+            playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> buttons.setVisible(v) })
         }
     }
 

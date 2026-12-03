@@ -98,7 +98,7 @@ object Smb {
                 .build()
         ).also { client = it }
         // By name when the network can look it up, otherwise the address the server itself gives.
-        val newConn = c.connect(NameLookup.resolve(Settings.host))
+        val newConn = connect(c)
         // Shares are open: guest first, anonymous as a fallback.
         val newSess = try {
             newConn.authenticate(AuthenticationContext.guest())
@@ -108,6 +108,42 @@ object Smb {
         connection = newConn
         session = newSess
         return newSess
+    }
+
+    /** How the current connection was made, for Settings ("Connected … (home network)"). */
+    @Volatile
+    var connectedVia: String? = null
+        private set
+
+    /**
+     * Connects to the home server, or (phone app, away address set) to the home server if it
+     * answers within moments and otherwise to the away address (Tailscale). At home that means no
+     * VPN is needed; away, the home address simply doesn't answer. Re-chosen on every reconnect,
+     * so moving between Wi-Fi and mobile data switches over by itself.
+     */
+    private fun connect(c: SMBClient): Connection {
+        val home = Settings.host
+        val away = Settings.awayHost
+        if (away.isBlank() || away.equals(home, ignoreCase = true)) {
+            return c.connect(NameLookup.resolve(home)).also { connectedVia = "Connected to $home" }
+        }
+        val homeIp = try { NameLookup.resolve(home) } catch (_: Exception) { null }
+        if (homeIp != null && answers(homeIp)) {
+            try {
+                return c.connect(homeIp).also { connectedVia = "Connected to $home (home network)" }
+            } catch (_: Exception) {
+                // fall through to the away address
+            }
+        }
+        return c.connect(NameLookup.resolve(away)).also { connectedVia = "Connected to $away (away from home, through Tailscale)" }
+    }
+
+    /** True if something takes connections on the SMB port at [ip] within 1.5 seconds. */
+    private fun answers(ip: String): Boolean = try {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(ip, 445), 1500) }
+        true
+    } catch (_: Exception) {
+        false
     }
 
     private fun share(name: String): DiskShare {

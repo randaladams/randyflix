@@ -71,11 +71,13 @@ class PlayerActivity : TvActivity() {
         clock = Screen.bigClock(this)
         clock.visibility = View.GONE
         menu = PlayerMenu(this) { if (resumeAfterMenu) player?.playWhenReady = true }
-        // Phone app: a ☰ button (upper left) while the controls are showing; the clock is upper right.
-        val menuButton = com.randyflix.Device.addPlayerMenuButton(this)
+        // Phone app: ☰, pause/play and stop buttons (upper left) while the controls are showing
+        // (a tap shows them); the clock is upper right.
+        val buttons = com.randyflix.Device.PlayerButtons.add(this, android.view.Gravity.TOP or android.view.Gravity.START, { player })
+        if (com.randyflix.Device.isPhone) playerView.controllerShowTimeoutMs = PHONE_CONTROLS_TIMEOUT_MS
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
             controlsVisible = v == View.VISIBLE
-            menuButton?.visibility = v
+            buttons?.setVisible(v)
             updateClock()
         })
     }
@@ -328,5 +330,6 @@ class PlayerActivity : TvActivity() {
         const val EXTRA_PART = "part"
         private const val CONTROLS_TIMEOUT_MS = 2500
         private const val SEEK_CONTROLS_TIMEOUT_MS = 1500
+        private const val PHONE_CONTROLS_TIMEOUT_MS = 4000
     }
 }

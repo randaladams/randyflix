@@ -41,6 +41,15 @@ class SettingsActivity : TvActivity() {
         val appFolder = findViewById<EditText>(R.id.app_folder)
 
         host.setText(Settings.host)
+        // Phone app: a home address (used directly on the home Wi-Fi, no VPN needed) and an away
+        // address (Tailscale), tried in that order.
+        val away = findViewById<EditText>(R.id.away_host)
+        away.setText(Settings.awayHost)
+        if (com.randyflix.Device.isPhone) {
+            findViewById<TextView>(R.id.host_label).text = "Home server: the Pi's address on your home Wi-Fi (e.g. 192.168.1.20)"
+            findViewById<View>(R.id.away_label).visibility = View.VISIBLE
+            away.visibility = View.VISIBLE
+        }
         movies.setText(Settings.moviesPath)
         tv.setText(Settings.tvPath)
         music.setText(Settings.musicPath)
@@ -73,6 +82,7 @@ class SettingsActivity : TvActivity() {
             val pathsChanged = movies.text.toString().trim('/', '\\', ' ') != Settings.moviesPath ||
                 tv.text.toString().trim('/', '\\', ' ') != Settings.tvPath
             Settings.host = host.text.toString()
+            if (com.randyflix.Device.isPhone) Settings.awayHost = away.text.toString()
             Settings.moviesPath = movies.text.toString()
             Settings.tvPath = tv.text.toString()
             Settings.musicPath = music.text.toString()   // a new music folder is scanned from scratch by itself
@@ -184,7 +194,7 @@ class SettingsActivity : TvActivity() {
         // A text field uses Left/Right to move its cursor, so Left could take many presses to
         // get out of it. Left always goes back to the section list instead (the keyboard that
         // opens on Select is where the text is edited).
-        for (field in listOf(host, movies, tv, music, appFolder)) {
+        for (field in listOf(host, away, movies, tv, music, appFolder)) {
             field.setOnKeyListener { _, keyCode, event ->
                 if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
                     if (event.action == android.view.KeyEvent.ACTION_DOWN) findViewById<View>(R.id.nav_connection).requestFocus()
@@ -301,6 +311,7 @@ class SettingsActivity : TvActivity() {
                             "⚠ Backgrounds ($path): ${Scanner.describe(e)}"
                         }
                     }
+                    Smb.connectedVia?.let { lines.add(0, it) }
                     lines.joinToString("\n")
                 } catch (e: Exception) {
                     "✗ Could not connect: ${Scanner.describe(e)}"

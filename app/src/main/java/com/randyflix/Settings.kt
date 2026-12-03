@@ -18,6 +18,14 @@ object Settings {
         get() = str("host", "adamsnas")
         set(v) = put("host", v)
 
+    /**
+     * Phone app: the server's address away from home (its Tailscale address, 100.x.y.z). Blank =
+     * always use [host]. When set, [host] is tried first (quickly) and this one if that fails.
+     */
+    var awayHost: String
+        get() = str("away_host", "")
+        set(v) = put("away_host", v)
+
     /** Movies location: share name plus optional subfolder, e.g. "movies" or "media/movies". */
     var moviesPath: String
         get() = str("movies", "movies")

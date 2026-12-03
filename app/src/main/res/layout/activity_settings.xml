@@ -86,8 +86,11 @@
 
                 <LinearLayout android:id="@+id/sec_connection" style="@style/SettingsSection">
                     <TextView style="@style/SectionTitle" android:text="Connection" />
-                    <TextView style="@style/FieldLabel" android:text="Server (Pi hostname or IP address)" />
+                    <TextView android:id="@+id/host_label" style="@style/FieldLabel" android:text="Server (Pi hostname or IP address)" />
                     <EditText android:id="@+id/host" style="@style/Field" android:hint="adamsnas" />
+                    <TextView android:id="@+id/away_label" style="@style/FieldLabel" android:visibility="gone"
+                        android:text="Away from home: the Pi's Tailscale address (100.x.y.z; blank = home server only)" />
+                    <EditText android:id="@+id/away_host" style="@style/Field" android:visibility="gone" android:hint="100.x.y.z" />
                     <TextView style="@style/FieldLabel" android:text="Movies folder (share name, optionally /subfolder)" />
                     <EditText android:id="@+id/movies" style="@style/Field" android:hint="movies" />
                     <TextView style="@style/FieldLabel" android:text="TV shows folder" />

@@ -100,22 +100,96 @@ object Device {
     }
 
     /**
-     * Adds a ☰ button to a corner ([gravity]) of a full-screen player. Returns it so the player can
-     * show it only while its controls are showing. Null on the Fire TV.
+     * The phone players' buttons: ☰ (the player's menu), pause/play and stop (leave the player),
+     * in a row in one corner ([gravity]). They show and hide with the player's own controls: call
+     * [setVisible] from the PlayerView's controller visibility listener. [onPlay] resumes (Live TV
+     * jumps back to live). Null on the Fire TV.
      */
-    fun addPlayerMenuButton(activity: Activity, gravity: Int = Gravity.TOP or Gravity.START): View? {
-        if (!isPhone) return null
-        val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val size = (56 * activity.resources.displayMetrics.density).roundToInt()
-        val margin = (20 * activity.resources.displayMetrics.density).roundToInt()
-        val button = menuButton(activity)
-        root.addView(button, FrameLayout.LayoutParams(size, size, gravity).apply {
-            topMargin = margin
-            marginStart = margin
-            marginEnd = margin
-        })
-        return button
+    class PlayerButtons private constructor(
+        private val activity: Activity,
+        gravity: Int,
+        private val player: () -> androidx.media3.common.Player?,
+        private val onPlay: (androidx.media3.common.Player) -> Unit,
+    ) {
+        private val handler = Handler(Looper.getMainLooper())
+        private val row = android.widget.LinearLayout(activity)
+        private val pause: TextView
+
+        /** While showing, the pause/play button follows the player (e.g. paused from the menu). */
+        private val follow = object : Runnable {
+            override fun run() {
+                refresh()
+                if (row.visibility == View.VISIBLE) handler.postDelayed(this, 500)
+            }
+        }
+
+        init {
+            val d = activity.resources.displayMetrics.density
+            val size = (56 * d).roundToInt()
+            val gap = (16 * d).roundToInt()
+            val margin = (20 * d).roundToInt()
+            fun add(v: TextView) {
+                row.addView(v, android.widget.LinearLayout.LayoutParams(size, size).apply {
+                    if (row.childCount > 0) marginStart = gap
+                })
+            }
+            add(menuButton(activity))
+            pause = round(activity, PAUSE, "Pause") {
+                val p = player() ?: return@round
+                if (p.playWhenReady) p.pause() else onPlay(p)
+                refresh()
+            }
+            add(pause)
+            add(round(activity, STOP, "Stop") { activity.finish() })
+            row.visibility = View.GONE
+            val root = activity.findViewById<ViewGroup>(android.R.id.content)
+            root.addView(row, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, gravity,
+            ).apply {
+                topMargin = margin
+                marginStart = margin
+                marginEnd = margin
+            })
+        }
+
+        fun setVisible(visibility: Int) {
+            row.visibility = visibility
+            handler.removeCallbacks(follow)
+            if (visibility == View.VISIBLE) follow.run()
+        }
+
+        private fun refresh() {
+            val playing = player()?.playWhenReady ?: true
+            pause.text = if (playing) PAUSE else PLAY
+            pause.contentDescription = if (playing) "Pause" else "Play"
+        }
+
+        companion object {
+            private const val PAUSE = "❚❚"
+            private const val PLAY = "▶︎"     // as text, not an emoji
+            private const val STOP = "■"
+
+            fun add(
+                activity: Activity,
+                gravity: Int,
+                player: () -> androidx.media3.common.Player?,
+                onPlay: (androidx.media3.common.Player) -> Unit = { it.play() },
+            ): PlayerButtons? = if (isPhone) PlayerButtons(activity, gravity, player, onPlay) else null
+        }
     }
+
+    /** A round button like [menuButton] with [label] on it. */
+    private fun round(activity: Activity, label: String, description: String, onClick: () -> Unit) =
+        TextView(activity).apply {
+            text = label
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundResource(R.drawable.menu_button_bg)
+            contentDescription = description
+            isFocusable = false
+            setOnClickListener { onClick() }
+        }
 
     /**
      * Long-press anywhere on a tile or row = highlight it and press ☰. Views with a long-press of
