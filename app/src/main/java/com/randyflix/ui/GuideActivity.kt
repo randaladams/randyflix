@@ -119,6 +119,14 @@ class GuideActivity : TvActivity() {
         rows.itemAnimator = null
         chip.setOnClickListener { chooseCategory() }
 
+        // Phone app, full screen: a tap shows ☰, pause/play and stop (back to the guide); play
+        // after a pause jumps back to live.
+        buttons = com.randyflix.Device.PlayerButtons.add(
+            this, android.view.Gravity.TOP or android.view.Gravity.END, { player },
+            onPlay = { p -> p.seekToDefaultPosition(); p.play() },
+            onStop = { if (full) exitFull() },
+        )
+
         // The preview box follows its slot in the layout (until it's full screen).
         slot.viewTreeObserver.addOnGlobalLayoutListener { if (!full) placePreview() }
 
@@ -344,6 +352,7 @@ class GuideActivity : TvActivity() {
 
     private fun exitFull() {
         full = false
+        buttons?.setVisible(View.GONE)
         menu.close()
         banner.visibility = View.GONE
         topBar.visibility = View.VISIBLE
@@ -382,6 +391,7 @@ class GuideActivity : TvActivity() {
     private fun openMenu() {
         val ch = channels.getOrNull(index) ?: return
         val p = player ?: return
+        buttons?.setVisible(View.GONE)
         menu.open {
             val items = ArrayList<PlayerMenu.Item>()
             items += PlayerMenu.Item(if (LiveTv.isFavorite(ch)) "★  Remove from favorites" else "☆  Add to favorites") {
@@ -399,6 +409,44 @@ class GuideActivity : TvActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    // ---- touch (phone app, full screen): tap = buttons and channel info, swipe up/down = channel
+
+    private var buttons: com.randyflix.Device.PlayerButtons? = null
+    private var touchX = 0f
+    private var touchY = 0f
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val b = buttons
+        if (b != null && full && !menu.isOpen) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { touchX = event.rawX; touchY = event.rawY }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - touchX
+                    val dy = event.rawY - touchY
+                    val far = Format.dp(this, 80)
+                    if (Math.abs(dy) > far && Math.abs(dy) > 2 * Math.abs(dx)) {
+                        step(if (dy < 0) 1 else -1)   // swipe up = next channel
+                        return cancel(event)
+                    }
+                    if (Math.hypot(dx.toDouble(), dy.toDouble()) < Format.dp(this, 24) && !b.isHit(event)) {
+                        if (b.toggle()) showBanner()
+                        return cancel(event)
+                    }
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    /** Ends the touch for everything underneath without it counting as a tap. */
+    private fun cancel(event: android.view.MotionEvent): Boolean {
+        val c = android.view.MotionEvent.obtain(event)
+        c.action = android.view.MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(c)
+        c.recycle()
+        return true
+    }
 
     // ---- keys
 

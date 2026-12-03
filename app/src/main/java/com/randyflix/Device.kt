@@ -110,6 +110,7 @@ object Device {
         gravity: Int,
         private val player: () -> androidx.media3.common.Player?,
         private val onPlay: (androidx.media3.common.Player) -> Unit,
+        private val onStop: () -> Unit,
     ) {
         private val handler = Handler(Looper.getMainLooper())
         private val row = android.widget.LinearLayout(activity)
@@ -140,7 +141,7 @@ object Device {
                 refresh()
             }
             add(pause)
-            add(round(activity, STOP, "Stop") { activity.finish() })
+            add(round(activity, STOP, "Stop") { setVisible(View.GONE); onStop() })
             row.visibility = View.GONE
             val root = activity.findViewById<ViewGroup>(android.R.id.content)
             root.addView(row, FrameLayout.LayoutParams(
@@ -155,7 +156,27 @@ object Device {
         fun setVisible(visibility: Int) {
             row.visibility = visibility
             handler.removeCallbacks(follow)
+            handler.removeCallbacks(autoHide)
             if (visibility == View.VISIBLE) follow.run()
+        }
+
+        private val autoHide = Runnable { setVisible(View.GONE) }
+
+        /** For a player without its own controls: a tap shows the buttons for a few seconds, another hides them. */
+        fun toggle(): Boolean {
+            val show = row.visibility != View.VISIBLE
+            setVisible(if (show) View.VISIBLE else View.GONE)
+            if (show) handler.postDelayed(autoHide, 4000)
+            return show
+        }
+
+        /** True if the touch [event] is on one of the buttons. */
+        fun isHit(event: MotionEvent): Boolean {
+            if (row.visibility != View.VISIBLE) return false
+            val loc = IntArray(2)
+            row.getLocationOnScreen(loc)
+            return event.rawX >= loc[0] && event.rawX < loc[0] + row.width &&
+                event.rawY >= loc[1] && event.rawY < loc[1] + row.height
         }
 
         private fun refresh() {
@@ -174,7 +195,8 @@ object Device {
                 gravity: Int,
                 player: () -> androidx.media3.common.Player?,
                 onPlay: (androidx.media3.common.Player) -> Unit = { it.play() },
-            ): PlayerButtons? = if (isPhone) PlayerButtons(activity, gravity, player, onPlay) else null
+                onStop: () -> Unit = { activity.finish() },
+            ): PlayerButtons? = if (isPhone) PlayerButtons(activity, gravity, player, onPlay, onStop) else null
         }
     }
 

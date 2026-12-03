@@ -133,7 +133,7 @@ The same code also builds **RandyFlix Mobile**, an Android phone version. It ins
 - **Tap** anything to open or play it. Tap a tab on the top bar to switch tabs. Back is the phone's Back gesture or button.
 - **Long-press** a poster, tile, episode or channel to get its ☰ menu (the TV remote's Menu button).
 - A round **☰ button** opens the menu where there is no single item to press: on movie and show pages, Music and Now Playing (top bar).
-- **While watching** (movies, shows, Live TV): tap the screen to show the controls and three round buttons in the top corner: **☰** menu, **❚❚ / ▶** pause and play, and **■ stop**, which leaves the player (a movie or show remembers where you stopped). Play on Live TV jumps back to live.
+- **While watching** (movies, shows, Live TV): tap the screen to show the controls and three round buttons in the top corner: **☰** menu, **❚❚ / ▶** pause and play, and **■ stop**, which leaves the player (a movie or show remembers where you stopped). Play on Live TV jumps back to live. In the Live TV guide's full-screen picture, stop goes back to the guide, and swiping up or down changes channel.
 - **Live TV:** swipe up for the next channel, down for the previous one.
 - Tapping the intro skips it. There is no screen saver on the phone.
 
