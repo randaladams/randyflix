@@ -91,7 +91,8 @@ class LiveActivity : FragmentActivity() {
         // while the controls show. Play after a pause jumps back to live.
         val buttons = com.randyflix.Device.PlayerButtons.add(
             this, android.view.Gravity.TOP or android.view.Gravity.END, { player },
-        ) { p -> p.seekToDefaultPosition(); p.play() }
+            onPlay = { p -> p.seekToDefaultPosition(); p.play() },
+        )
         if (buttons != null) {
             playerView.controllerShowTimeoutMs = 4000
             playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> buttons.setVisible(v) })
