@@ -339,6 +339,8 @@ class GuideActivity : TvActivity() {
         val ch = channels.getOrNull(index) ?: return
         tune(ch)
         full = true
+        // Phone app: no dimming while watching (on the TV the screen saver keeps the screen on).
+        if (com.randyflix.Device.isPhone) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         topBar.visibility = View.GONE
         main.visibility = View.INVISIBLE
         val lp = box.layoutParams as FrameLayout.LayoutParams
@@ -353,6 +355,7 @@ class GuideActivity : TvActivity() {
     private fun exitFull() {
         full = false
         buttons?.setVisible(View.GONE)
+        if (com.randyflix.Device.isPhone) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         menu.close()
         banner.visibility = View.GONE
         topBar.visibility = View.VISIBLE
