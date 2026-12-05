@@ -60,16 +60,16 @@ object Nfo {
     }
 
     fun mpaa(n: XNode): String? = n.str("mpaa")
+        ?.substringAfterLast(':')
+        ?.removePrefix("Rated ")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
 
     /** Cast (first 30), directors and writers, for searching by person. */
     fun people(n: XNode): List<String> =
         (n.all("actor").take(30).mapNotNull { it.str("name") } +
             n.all("director").mapNotNull { it.value } + n.all("credits").mapNotNull { it.value })
             .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        ?.substringAfterLast(':')
-        ?.removePrefix("Rated ")
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
 
     fun genres(n: XNode): List<String> = n.all("genre")
         .mapNotNull { it.value }

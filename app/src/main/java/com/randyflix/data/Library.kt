@@ -141,18 +141,20 @@ object Library {
         val withMovies = Settings.sectionShown("movies")
         val withShows = Settings.sectionShown("tv")
         val out = LinkedHashSet<Any>()
-        if (withShows) out += data.shows.filter { normalize(it.title).contains(q) }.sortedBy { it.sortTitle }
-        if (withMovies) out += data.movies.filter { normalize(it.title).contains(q) || it.collection?.let { c -> normalize(c).contains(q) } == true }
-            .sortedBy { it.sortTitle }
+        if (withShows) out.addAll(data.shows.filter { normalize(it.title).contains(q) }.sortedBy { it.sortTitle })
+        if (withMovies) out.addAll(
+            data.movies.filter { normalize(it.title).contains(q) || it.collection?.let { c -> normalize(c).contains(q) } == true }
+                .sortedBy { it.sortTitle },
+        )
         if (q.length >= 3) {
             val people = peopleIndex()
-            if (withMovies) out += data.movies.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 }
-            if (withShows) out += data.shows.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 }
+            if (withMovies) out.addAll(data.movies.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 })
+            if (withShows) out.addAll(data.shows.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 })
         }
         if (Settings.sectionShown("music") && MusicLibrary.isEnabled) {
             val music = MusicLibrary.search(query)
-            out += music.artists
-            out += music.albums
+            out.addAll(music.artists)
+            out.addAll(music.albums)
         }
         return out.toList()
     }
