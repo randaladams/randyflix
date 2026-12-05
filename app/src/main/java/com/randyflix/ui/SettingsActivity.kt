@@ -189,6 +189,8 @@ class SettingsActivity : TvActivity() {
         }
 
         Screen.noFocusOnScrollers(this)
+        setUpSectionSwitches()
+        setUpDeleting()
         setUpSections(first = if (Settings.isConfigured) R.id.nav_about else R.id.nav_connection)
 
         // A text field uses Left/Right to move its cursor, so Left could take many presses to
@@ -213,10 +215,12 @@ class SettingsActivity : TvActivity() {
             R.id.nav_about to R.id.sec_about,
             R.id.nav_clock to R.id.sec_clock,
             R.id.nav_connection to R.id.sec_connection,
+            R.id.nav_deleting to R.id.sec_deleting,
             R.id.nav_library to R.id.sec_library,
             R.id.nav_live to R.id.sec_live,
             R.id.nav_playback to R.id.sec_playback,
             R.id.nav_saver to R.id.sec_saver,
+            R.id.nav_sections to R.id.sec_sections,
             R.id.nav_sound to R.id.sec_sound,
         )
         fun show(nav: Int) {
@@ -239,6 +243,58 @@ class SettingsActivity : TvActivity() {
         }
         show(first)
         findViewById<View>(first).requestFocus()
+    }
+
+    /** Settings → Sections: show or hide Movies, TV Shows, Music and Live TV. */
+    private fun setUpSectionSwitches() {
+        val switches = listOf(
+            Triple(R.id.show_movies, "movies", "Movies"), Triple(R.id.show_tv, "tv", "TV Shows"),
+            Triple(R.id.show_music, "music", "Music"), Triple(R.id.show_live, "live", "Live TV"),
+        )
+        fun label() = switches.forEach { (id, key, name) ->
+            findViewById<Button>(id).text = "$name: " + if (Settings.sectionShown(key)) "Shown" else "Hidden"
+        }
+        label()
+        for ((id, key, name) in switches) findViewById<Button>(id).setOnClickListener {
+            val show = !Settings.sectionShown(key)
+            Settings.setSectionShown(key, show)
+            if (key == "music" && !show) MusicPlayer.stop()
+            label()
+            status.text = if (show) "$name is shown again. Refresh library to bring it up to date."
+            else "$name is hidden. Its tab and home rows go away when you leave Settings."
+        }
+    }
+
+    /** Settings → Deleting: set, change or remove the PIN that deleting needs. */
+    private fun setUpDeleting() {
+        val pinButton = findViewById<Button>(R.id.delete_pin)
+        val offButton = findViewById<Button>(R.id.delete_off)
+        fun refresh() {
+            pinButton.text = if (Settings.deletingOn) "Change the PIN" else "Set a PIN to allow deleting"
+            offButton.visibility = if (Settings.deletingOn) View.VISIBLE else View.GONE
+        }
+        refresh()
+        pinButton.setOnClickListener {
+            val setNew = {
+                Pin.ask(this, "New 4-digit PIN") { first ->
+                    Pin.ask(this, "Enter the PIN again") { second ->
+                        if (first == second) {
+                            Settings.setDeletePin(first)
+                            status.text = "Deleting is on. ☰ on a movie, show, episode, song or album now has Delete."
+                        } else status.text = "The two PINs didn't match. Nothing changed."
+                        refresh()
+                    }
+                }
+            }
+            if (Settings.deletingOn) Pin.check(this, "Current PIN") { setNew() } else setNew()
+        }
+        offButton.setOnClickListener {
+            Pin.check(this, "PIN to turn deleting off") {
+                Settings.setDeletePin(null)
+                status.text = "Deleting is off."
+                refresh()
+            }
+        }
     }
 
     private fun focusables(group: ViewGroup): List<View> {

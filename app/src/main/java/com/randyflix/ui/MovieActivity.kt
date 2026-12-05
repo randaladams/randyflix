@@ -101,7 +101,7 @@ class MovieActivity : TvActivity() {
 
     /** ☰: IMDb info. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
-        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::movie.isInitialized && ImdbPanel.showFor(this, movie)) return true
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::movie.isInitialized && Nav.itemMenu(this, movie) { finish() }) return true
         return super.onKeyDown(keyCode, event)
     }
 }

@@ -42,6 +42,20 @@ class CardPresenter : Presenter() {
                 card.setMainImageDimensions(posterW, posterH)
                 ImageLoader.load(card.mainImageView, item.poster, posterW)
             }
+            is com.randyflix.data.Artist -> {
+                // Music artist (search results)
+                card.titleText = item.name
+                card.contentText = "Music  ·  ${item.albums.size} albums"
+                card.setMainImageDimensions(posterW, posterW)
+                ImageLoader.load(card.mainImageView, item.art, posterW, placeholder = R.drawable.ic_music)
+            }
+            is com.randyflix.data.Album -> {
+                // Album (search results)
+                card.titleText = item.title
+                card.contentText = listOfNotNull(item.artist, item.year?.toString()).joinToString("  ·  ")
+                card.setMainImageDimensions(posterW, posterW)
+                ImageLoader.load(card.mainImageView, item.art, posterW, placeholder = R.drawable.ic_music)
+            }
             is Show -> {
                 card.titleText = item.title
                 val unwatched = Library.unwatchedCount(item)

@@ -296,7 +296,11 @@ abstract class TvActivity : FragmentActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    /** The hidden sections this screen's top bar was built with; it's rebuilt if they change. */
+    private var sectionsApplied = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        sectionsApplied = Settings.hiddenSections
         clicksApplied = KeyClicks.apply(this)
         super.onCreate(savedInstanceState)
     }
@@ -315,8 +319,8 @@ abstract class TvActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (clicksApplied != Settings.keyClicks) {
-            recreate()   // key clicks changed in Settings while this screen was underneath
+        if (clicksApplied != Settings.keyClicks || (sectionsApplied != Settings.hiddenSections && this !is SettingsActivity)) {
+            recreate()   // key clicks or hidden sections changed in Settings while this screen was underneath
             return
         }
         if (::screenSaver.isInitialized) screenSaver.onResume()

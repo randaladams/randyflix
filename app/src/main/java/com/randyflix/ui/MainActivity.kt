@@ -33,8 +33,10 @@ class MainActivity : TvActivity() {
         if (!Settings.isConfigured) {
             startActivity(Intent(this, SettingsActivity::class.java))
         } else {
-            LiveTv.refresh()
-            com.randyflix.data.Schedule.refresh()
+            if (Settings.sectionShown("live")) {
+                LiveTv.refresh()
+                com.randyflix.data.Schedule.refresh()
+            }
             com.randyflix.data.Imdb.refresh()
             Backgrounds.refresh()
             Library.scanIfStale()

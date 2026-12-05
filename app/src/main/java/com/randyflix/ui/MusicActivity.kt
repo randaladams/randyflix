@@ -107,6 +107,11 @@ class MusicActivity : TvActivity() {
         section = savedInstanceState?.getString(STATE_SECTION) ?: if (MusicPlayer.isActive) NOW else ARTISTS
         showSection(section)
         sectionButtons[section]?.requestFocus()
+        // Opened from Search on an artist or album: straight to it.
+        if (savedInstanceState == null) {
+            intent.getStringExtra(EXTRA_ARTIST)?.let { MusicLibrary.artist(it) }?.let { showSection(ARTISTS); push(artistPage(it)) }
+            intent.getStringExtra(EXTRA_ALBUM)?.let { MusicLibrary.album(it) }?.let { showSection(ALBUMS); push(albumPage(it)) }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -212,12 +217,16 @@ class MusicActivity : TvActivity() {
         else -> Page({ "Artists" }, { "${MusicLibrary.artists().size} artists" }) { MusicLibrary.artists().map { Row.ArtistRow(it) } }
     }
 
-    private fun artistPage(a: Artist) = Page({ a.name }, { "${a.albums.size} albums  ·  ${a.tracks.size} songs" }) {
+    private fun artistPage(start: Artist) = Page({ start.name }, { (MusicLibrary.artist(start.name) ?: start).let { "${it.albums.size} albums  ·  ${it.tracks.size} songs" } }) {
+        val a = MusicLibrary.artist(start.name) ?: return@Page emptyList()
         playRows(a.tracks.sortedWith(trackOrder)) + a.albums.map { Row.AlbumRow(it) } +
             Row.Action("All songs (${a.tracks.size})") { push(songsPage(a.name, a.tracks.sortedWith(trackOrder))) }
     }
 
-    private fun albumPage(al: Album) = Page({ al.title }, { listOfNotNull(al.artist, al.year?.toString(), "${al.tracks.size} songs", totalTime(al.tracks)).joinToString("  ·  ") }) {
+    private fun albumPage(start: Album) = Page({ start.title }, {
+        (MusicLibrary.album(start.key) ?: start).let { al -> listOfNotNull(al.artist, al.year?.toString(), "${al.tracks.size} songs", totalTime(al.tracks)).joinToString("  ·  ") }
+    }) {
+        val al = MusicLibrary.album(start.key) ?: return@Page emptyList()
         playRows(al.tracks) + songRows(al.tracks, showAlbum = false)
     }
 
@@ -241,7 +250,10 @@ class MusicActivity : TvActivity() {
         playRows(tracks) + rows
     }
 
-    private fun songsPage(title: String, songs: List<Track>) = Page({ title }, { "${songs.size} songs" }) { playRows(songs) + songRows(songs) }
+    private fun songsPage(title: String, start: List<Track>) = Page({ title }, { "${start.count { MusicLibrary.track(it.id) != null }} songs" }) {
+        val songs = start.filter { MusicLibrary.track(it.id) != null }
+        playRows(songs) + songRows(songs)
+    }
 
     private fun playRows(tracks: List<Track>): List<Row> = if (tracks.isEmpty()) emptyList() else listOf(
         Row.Action("▶  Play all") { MusicPlayer.play(tracks) },
@@ -420,7 +432,7 @@ class MusicActivity : TvActivity() {
     private fun menu(row: Row) {
         when (row) {
             is Row.SongRow -> songMenu(row)
-            is Row.AlbumRow -> groupMenu(row.album.title, row.album.tracks, null)
+            is Row.AlbumRow -> groupMenu(row.album.title, row.album.tracks, null, row.album)
             is Row.ArtistRow -> groupMenu(row.artist.name, row.artist.tracks.sortedWith(trackOrder), null)
             is Row.GenreRow -> groupMenu(row.genre.name, row.genre.tracks, null)
             is Row.PlaylistRow -> groupMenu(row.playlist.name, row.playlist.tracks, row.playlist)
@@ -447,10 +459,11 @@ class MusicActivity : TvActivity() {
             MusicLibrary.removeFromPlaylist(pl.id, row.playlistIndex)
             toast("Removed from ${pl.name}")
         }
+        if (Deleter.enabled) add("Delete this song…") { Deleter.song(this, t) { render(keepFocus = true) } }
         AlertDialog.Builder(this).setTitle(t.title).setItems(labels.toTypedArray()) { _, i -> actions[i]() }.show()
     }
 
-    private fun groupMenu(title: String, tracks: List<Track>, playlist: MusicPlaylist?) {
+    private fun groupMenu(title: String, tracks: List<Track>, playlist: MusicPlaylist?, album: Album? = null) {
         val labels = ArrayList<String>()
         val actions = ArrayList<() -> Unit>()
         fun add(label: String, run: () -> Unit) { labels += label; actions += run }
@@ -471,6 +484,9 @@ class MusicActivity : TvActivity() {
                     .setPositiveButton("Delete") { _, _ -> MusicLibrary.deletePlaylist(playlist.id); toast("Deleted ${playlist.name}") }
                     .setNegativeButton("Cancel", null).show()
             }
+        }
+        if (album != null && Deleter.enabled) add("Delete this album…") {
+            Deleter.album(this, album) { if (stack.size > 1) pop() else render(keepFocus = true) }
         }
         AlertDialog.Builder(this).setTitle(title).setItems(labels.toTypedArray()) { _, i -> actions[i]() }.show()
     }
@@ -630,6 +646,8 @@ class MusicActivity : TvActivity() {
 
     companion object {
         private const val STATE_SECTION = "section"
+        const val EXTRA_ARTIST = "artist"
+        const val EXTRA_ALBUM = "album"
         const val NOW = "now"
         const val SEARCH = "search"
         const val PLAYLISTS = "playlists"

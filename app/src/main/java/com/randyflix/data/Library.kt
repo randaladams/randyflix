@@ -63,6 +63,27 @@ object Library {
         _version.update { it + 1 }
     }
 
+    // ---- deleting (Deleter): take things out of the index without a rescan
+
+    fun forgetMovie(id: String) = change { d -> d.copy(movies = d.movies.filterNot { it.id == id }) }
+
+    fun forgetShow(id: String) = change { d -> d.copy(shows = d.shows.filterNot { it.id == id }) }
+
+    fun forgetEpisode(showId: String, episodeId: String) = change { d ->
+        d.copy(shows = d.shows.map { s -> if (s.id == showId) s.copy(episodes = s.episodes.filterNot { it.id == episodeId }) else s })
+    }
+
+    @Synchronized
+    private fun change(edit: (LibraryData) -> LibraryData) {
+        val d = edit(data)
+        publish(d)
+        runCatching {
+            val tmp = File(file.parentFile, "library.json.tmp")
+            tmp.writeText(LibraryJson.encode(d))
+            tmp.renameTo(file)
+        }
+    }
+
     fun movie(id: String?): Movie? = id?.let { movieIndex[it] }
     fun show(id: String?): Show? = id?.let { showIndex[it] }
     fun episode(id: String?): EpisodeRef? = id?.let { episodeIndex[it] }
@@ -72,10 +93,13 @@ object Library {
     fun scan(full: Boolean = false) {
         if (isScanning) return
         val fullScan = full || outdated
-        LiveTv.refresh()
-        Imdb.refresh()
-        Schedule.refresh(force = true)
-        MusicLibrary.scan(full)
+        // Hidden sections (Settings → Sections) are skipped.
+        if (Settings.sectionShown("live")) {
+            LiveTv.refresh()
+            Schedule.refresh(force = true)
+        }
+        if (Settings.sectionShown("movies") || Settings.sectionShown("tv")) Imdb.refresh()
+        if (Settings.sectionShown("music")) MusicLibrary.scan(full)
         Backgrounds.refresh()
         job = scope.launch {
             _state.value = ScanState.Running("Connecting to ${Settings.host}…")
@@ -106,12 +130,47 @@ object Library {
 
     // ------------------------------------------------------------------ queries
 
+    /**
+     * Search: titles (and movie collections) first, then movies and shows with a matching person
+     * (cast, director or writer, from the .nfo files and the IMDb data), then music artists and
+     * albums. Sections hidden in Settings → Sections are left out.
+     */
     fun search(query: String): List<Any> {
         val q = normalize(query.trim())
         if (q.isEmpty()) return emptyList()
-        val movies = data.movies.filter { normalize(it.title).contains(q) || it.collection?.let { c -> normalize(c).contains(q) } == true }
-        val shows = data.shows.filter { normalize(it.title).contains(q) }
-        return (shows.sortedBy { it.sortTitle } + movies.sortedBy { it.sortTitle })
+        val withMovies = Settings.sectionShown("movies")
+        val withShows = Settings.sectionShown("tv")
+        val out = LinkedHashSet<Any>()
+        if (withShows) out += data.shows.filter { normalize(it.title).contains(q) }.sortedBy { it.sortTitle }
+        if (withMovies) out += data.movies.filter { normalize(it.title).contains(q) || it.collection?.let { c -> normalize(c).contains(q) } == true }
+            .sortedBy { it.sortTitle }
+        if (q.length >= 3) {
+            val people = peopleIndex()
+            if (withMovies) out += data.movies.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 }
+            if (withShows) out += data.shows.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 }
+        }
+        if (Settings.sectionShown("music") && MusicLibrary.isEnabled) {
+            val music = MusicLibrary.search(query)
+            out += music.artists
+            out += music.albums
+        }
+        return out.toList()
+    }
+
+    /** id -> everyone in it (lower case, accents removed), rebuilt when the library or IMDb data changes. */
+    @Volatile private var peopleCache: Pair<Pair<Int, Int>, Map<String, String>>? = null
+
+    private fun peopleIndex(): Map<String, String> {
+        val key = _version.value to Imdb.count
+        peopleCache?.let { (k, map) -> if (k == key) return map }
+        val map = HashMap<String, String>()
+        fun names(local: List<String>, info: Imdb.Info?): String =
+            (local + (info?.let { it.directors + it.writers + it.cast.map { c -> c.first } } ?: emptyList()))
+                .distinct().joinToString("|") { normalize(it) }
+        data.movies.forEach { map[it.id] = names(it.people, Imdb.movie(it)) }
+        data.shows.forEach { map[it.id] = names(it.people, Imdb.show(it)) }
+        peopleCache = key to map
+        return map
     }
 
     fun collection(name: String): List<Movie> =
@@ -124,12 +183,12 @@ object Library {
     /** In-progress movies/episodes plus the next episode of shows you're watching, most recent first. */
     fun continueWatching(limit: Int = 20): List<ContinueItem> {
         val out = ArrayList<Pair<Long, ContinueItem>>()
-        for (m in data.movies) {
+        for (m in if (Settings.sectionShown("movies")) data.movies else emptyList()) {
             val r = Playback.resume(m.id) ?: continue
             if (Playback.hiddenAt(m.id) >= r.time) continue
             out += r.time to ContinueItem(m, m.id, r)
         }
-        for (s in data.shows) {
+        for (s in if (Settings.sectionShown("tv")) data.shows else emptyList()) {
             val eps = s.ordered
             var bestTime = 0L
             var bestIdx = -1

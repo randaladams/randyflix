@@ -19,6 +19,9 @@ object Nav {
     fun open(activity: Activity, item: Any?) {
         when (item) {
             is Movie -> activity.startActivity(Intent(activity, MovieActivity::class.java).putExtra(EXTRA_ID, item.id))
+            // Music from search results: open the Music tab on that artist or album.
+            is com.randyflix.data.Artist -> activity.startActivity(Intent(activity, MusicActivity::class.java).putExtra(MusicActivity.EXTRA_ARTIST, item.name))
+            is com.randyflix.data.Album -> activity.startActivity(Intent(activity, MusicActivity::class.java).putExtra(MusicActivity.EXTRA_ALBUM, item.key))
             is Show -> activity.startActivity(Intent(activity, ShowActivity::class.java).putExtra(EXTRA_ID, item.id))
             is EpisodeRef -> playWithPrompt(activity, item.episode.id, item.episode.title)
             is Channel -> watch(activity, item, LiveTv.LIST_ALL)
@@ -103,6 +106,27 @@ object Nav {
                 changed()
             }
             .show()
+    }
+
+    /**
+     * ☰ on a movie or show (tile or page): IMDb info, plus Delete when deleting is on (Settings →
+     * Deleting). [changed] runs after a delete. Returns false for anything else.
+     */
+    fun itemMenu(activity: Activity, item: Any?, changed: () -> Unit = {}): Boolean {
+        val fa = activity as? androidx.fragment.app.FragmentActivity
+        val delete: Pair<String, () -> Unit> = when (item) {
+            is Movie -> "Delete this movie…" to { fa?.let { Deleter.movie(it, item, changed) }; Unit }
+            is Show -> "Delete this show (every season)…" to { fa?.let { Deleter.show(it, item, changed) }; Unit }
+            else -> return ImdbPanel.showFor(activity, item)
+        }
+        if (!Deleter.enabled || fa == null) return ImdbPanel.showFor(activity, item)
+        AlertDialog.Builder(activity)
+            .setTitle(if (item is Movie) item.title else (item as Show).title)
+            .setItems(arrayOf("IMDb info", delete.first)) { _, which ->
+                if (which == 0) ImdbPanel.showFor(activity, item) else delete.second()
+            }
+            .show()
+        return true
     }
 
     fun toggleFavorite(activity: Activity, channel: Channel) {

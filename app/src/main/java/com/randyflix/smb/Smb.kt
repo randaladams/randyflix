@@ -194,6 +194,35 @@ object Smb {
             }
     }
 
+    /**
+     * Moves a file or folder into "_deleted" at the top of its share, keeping its folders
+     * ("movies/Jaws (1975)" -> "movies/_deleted/Jaws (1975)"); " (2)" etc. is added if that name
+     * is taken. Nothing is erased. Returns where it went.
+     */
+    fun moveToDeleted(path: String): String = retry {
+        val (shareName, sub) = split(path)
+        require(sub.isNotEmpty() && !sub.startsWith("_deleted")) { "Can't delete $path" }
+        val s = share(shareName)
+        var folder = ""
+        for (part in ("_deleted\\$sub").split('\\').dropLast(1)) {
+            folder = if (folder.isEmpty()) part else "$folder\\$part"
+            if (!s.folderExists(folder)) s.mkdir(folder)
+        }
+        var target = "_deleted\\$sub"
+        var n = 2
+        while (s.fileExists(target) || s.folderExists(target)) target = "_deleted\\$sub (${n++})"
+        val access = EnumSet.of(AccessMask.DELETE, AccessMask.FILE_READ_ATTRIBUTES, AccessMask.SYNCHRONIZE)
+        val entry = if (s.folderExists(sub)) {
+            s.openDirectory(sub, access, EnumSet.noneOf(FileAttributes::class.java), SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN, EnumSet.noneOf(SMB2CreateOptions::class.java))
+        } else {
+            s.openFile(sub, access, EnumSet.noneOf(FileAttributes::class.java), SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN, EnumSet.noneOf(SMB2CreateOptions::class.java))
+        }
+        entry.use { it.rename(target, false) }
+        "$shareName/" + target.replace('\\', '/')
+    }
+
     fun open(path: String): File = retry {
         val (shareName, sub) = split(path)
         share(shareName).openFile(

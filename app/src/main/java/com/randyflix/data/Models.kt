@@ -39,6 +39,7 @@ data class Movie(
     val audioCodec: String?,
     val height: Int?,
     val parts: List<Part> = emptyList(), // discs in order; empty for a single-file movie
+    val people: List<String> = emptyList(), // cast, directors and writers from the .nfo (for Search)
 ) {
     /** The files to play, in order: every disc, or just the one video. */
     val files: List<Part> get() = parts.ifEmpty { listOf(Part(id, size, subtitles)) }
@@ -73,6 +74,7 @@ data class Show(
     val fanart: String?,
     val seasonPosters: Map<Int, String>,
     val episodes: List<Episode>,
+    val people: List<String> = emptyList(), // cast, directors and writers from tvshow.nfo (for Search)
 ) {
     /** Episodes in watch order, specials (season 0) last. */
     val ordered: List<Episode> by lazy {
@@ -92,7 +94,7 @@ data class LibraryData(val movies: List<Movie>, val shows: List<Show>, val lastS
 
 object LibraryJson {
     /** Bump when the scanner learns something new, so existing installs do one full rescan. */
-    const val VERSION = 2
+    const val VERSION = 3   // 3: people (cast, directors, writers) from the .nfo files
 
     fun version(text: String): Int = runCatching { JSONObject(text).optInt("version", 1) }.getOrDefault(1)
 
@@ -125,6 +127,7 @@ object LibraryJson {
         put("genres", JSONArray(m.genres)); putOpt("set", m.collection); putOpt("poster", m.poster)
         putOpt("fanart", m.fanart); put("subs", subs(m.subtitles)); put("size", m.size)
         putOpt("vcodec", m.videoCodec); putOpt("acodec", m.audioCodec); putOpt("height", m.height)
+        if (m.people.isNotEmpty()) put("people", JSONArray(m.people))
         if (m.parts.isNotEmpty()) put("parts", JSONArray().apply {
             m.parts.forEach { put(JSONObject().put("p", it.path).put("size", it.size).put("subs", subs(it.subtitles))) }
         })
@@ -138,6 +141,7 @@ object LibraryJson {
         subtitles = subs(o), size = o.optLong("size", 0L), videoCodec = o.s("vcodec"), audioCodec = o.s("acodec"),
         height = o.i("height"),
         parts = o.objects("parts").map { Part(it.getString("p"), it.optLong("size", 0L), subs(it)) },
+        people = o.strings("people"),
     )
 
     private fun episode(e: Episode) = JSONObject().apply {
@@ -160,6 +164,7 @@ object LibraryJson {
         putOpt("poster", s.poster); putOpt("fanart", s.fanart)
         put("seasonPosters", JSONObject().apply { s.seasonPosters.forEach { (k, v) -> put(k.toString(), v) } })
         put("episodes", JSONArray().apply { s.episodes.forEach { put(episode(it)) } })
+        if (s.people.isNotEmpty()) put("people", JSONArray(s.people))
     }
 
     private fun show(o: JSONObject): Show {
@@ -172,6 +177,7 @@ object LibraryJson {
             year = o.i("year"), plot = o.s("plot"), rating = o.d("rating"), mpaa = o.s("mpaa"),
             genres = o.strings("genres"), poster = o.s("poster"), fanart = o.s("fanart"),
             seasonPosters = posters, episodes = o.objects("episodes").map { episode(it) },
+            people = o.strings("people"),
         )
     }
 

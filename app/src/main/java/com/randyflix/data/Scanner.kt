@@ -23,13 +23,14 @@ class Scanner(
     fun run(): ScanResult {
         val moviesRoot = Settings.moviesPath
         val tvRoot = Settings.tvPath
-        val movies = try {
+        // A section hidden in Settings → Sections isn't scanned; what was found before is kept.
+        val movies = if (!Settings.sectionShown("movies")) old.movies else try {
             scanMovies(moviesRoot)
         } catch (e: Exception) {
             errors += "Movies ($moviesRoot): ${describe(e)}"
             old.movies
         }
-        val shows = try {
+        val shows = if (!Settings.sectionShown("tv")) old.shows else try {
             scanShows(tvRoot)
         } catch (e: Exception) {
             errors += "TV ($tvRoot): ${describe(e)}"
@@ -166,6 +167,7 @@ class Scanner(
             rating = nfo?.let { Nfo.rating(it) },
             mpaa = nfo?.let { Nfo.mpaa(it) },
             genres = nfo?.let { Nfo.genres(it) } ?: emptyList(),
+            people = nfo?.let { Nfo.people(it) } ?: emptyList(),
             collection = nfo?.child("set")?.let { it.str("name") ?: it.value },
             poster = poster,
             fanart = fanart,
@@ -245,6 +247,7 @@ class Scanner(
             rating = nfo?.let { Nfo.rating(it) },
             mpaa = nfo?.let { Nfo.mpaa(it) },
             genres = nfo?.let { Nfo.genres(it) } ?: emptyList(),
+            people = nfo?.let { Nfo.people(it) } ?: emptyList(),
             poster = find("poster.jpg", "poster.png", "folder.jpg", "folder.png", "cover.jpg")
                 ?: nfo?.let { Nfo.remotePoster(it) },
             fanart = find("fanart.jpg", "fanart.png", "backdrop.jpg") ?: nfo?.let { Nfo.remoteFanart(it) },

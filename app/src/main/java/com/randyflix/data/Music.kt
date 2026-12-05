@@ -162,6 +162,12 @@ object MusicLibrary {
         _version.update { it + 1 }
     }
 
+    /** Takes deleted songs out of the index (and out of the queue if playing), without a rescan. */
+    fun forgetTracks(ids: Set<String>) {
+        val d = data
+        save(d.copy(tracks = d.tracks.filterNot { it.id in ids }))
+    }
+
     // ---- queries
 
     fun track(id: String): Track? = byId[id]

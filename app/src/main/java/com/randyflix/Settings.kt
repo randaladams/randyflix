@@ -94,6 +94,36 @@ object Settings {
         get() = str("live_list", "every")
         set(v) = prefs.edit().putString("live_list", v).apply()
 
+    /**
+     * Sections that can be hidden (Settings → Sections): "movies", "tv", "music", "live".
+     * A hidden one has no tab or home rows, isn't searched, and the library scan skips it.
+     * Settings and Search can't be hidden.
+     */
+    fun sectionShown(key: String): Boolean = key !in (prefs.getStringSet("hidden_sections", null) ?: emptySet())
+
+    fun setSectionShown(key: String, shown: Boolean) {
+        val now = (prefs.getStringSet("hidden_sections", null) ?: emptySet()).toMutableSet()
+        if (shown) now -= key else now += key
+        prefs.edit().putStringSet("hidden_sections", now).apply()
+    }
+
+    /** Changes whenever a section is hidden or shown, so open screens can rebuild their tabs. */
+    val hiddenSections: String get() = (prefs.getStringSet("hidden_sections", null) ?: emptySet()).sorted().joinToString(",")
+
+    // ---- Deleting (Settings → Deleting): off until a 4-digit PIN is set; only its hash is kept.
+
+    val deletingOn: Boolean get() = prefs.contains("delete_pin")
+
+    fun setDeletePin(pin: String?) {
+        if (pin == null) prefs.edit().remove("delete_pin").apply() else prefs.edit().putString("delete_pin", pinHash(pin)).apply()
+    }
+
+    fun deletePinMatches(pin: String): Boolean = prefs.getString("delete_pin", null) == pinHash(pin)
+
+    private fun pinHash(pin: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest("randyflix-delete:$pin".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
     var autoPlayNext: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(v) = prefs.edit().putBoolean("autoplay", v).apply()

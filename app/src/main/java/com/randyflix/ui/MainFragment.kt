@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.randyflix.R
+import com.randyflix.Settings
 import com.randyflix.data.ActionItem
 import com.randyflix.data.Channel
 import com.randyflix.data.ContinueItem
@@ -33,7 +34,7 @@ class MainFragment : BrowseSupportFragment() {
     fun onMenuKey(): Boolean = when (val item = selected) {
         is Channel -> { Nav.channelMenu(requireActivity(), item, LiveTv.LIST_FAVORITES); true }
         is ContinueItem -> { Nav.continueMenu(requireActivity(), item) { buildRows() }; true }
-        else -> ImdbPanel.showFor(requireActivity(), item)   // movies and shows: IMDb info
+        else -> Nav.itemMenu(requireActivity(), item)   // movies and shows: IMDb info, Delete
     }
 
     /** Back to the first row (Back from the rows, on the way up to the top bar). */
@@ -76,14 +77,14 @@ class MainFragment : BrowseSupportFragment() {
         if (cont.isNotEmpty()) rows += Triple("continue", "Continue Watching", cont)
 
         // Live TV: the favorites, then My channels and the channel guide.
-        if (LiveTv.channels.isNotEmpty() || LiveTv.catalog.isNotEmpty()) {
+        if (Settings.sectionShown("live") && (LiveTv.channels.isNotEmpty() || LiveTv.catalog.isNotEmpty())) {
             val mine = ActionItem(Nav.ACTION_CHANNELS, "My channels", "${LiveTv.all().size} channels", R.drawable.ic_tv)
             val guide = ActionItem(Nav.ACTION_GUIDE, "Channel guide", "${LiveTv.catalog.size} channels", R.drawable.ic_tv)
             rows += Triple("live", "Live TV", LiveTv.favorites() + mine + guide)
         }
 
-        if (data.movies.isNotEmpty()) rows += Triple("recent_movies", "Recently Added Movies", Library.recentMovies())
-        if (data.shows.isNotEmpty()) rows += Triple("recent_shows", "Recently Updated Shows", Library.recentShows())
+        if (Settings.sectionShown("movies") && data.movies.isNotEmpty()) rows += Triple("recent_movies", "Recently Added Movies", Library.recentMovies())
+        if (Settings.sectionShown("tv") && data.shows.isNotEmpty()) rows += Triple("recent_shows", "Recently Updated Shows", Library.recentShows())
 
         val ids = rows.map { it.first }
         if (ids == rowIds) {

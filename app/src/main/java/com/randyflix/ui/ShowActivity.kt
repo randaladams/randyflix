@@ -26,6 +26,8 @@ class ShowActivity : TvActivity() {
     private val adapter = EpisodeAdapter()
     private val seasonViews = ArrayList<Pair<Int, TextView>>()
     private var selectedSeason = -1
+    /** The episode row last highlighted (for ☰). */
+    private var focusedEpisode: Episode? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +112,18 @@ class ShowActivity : TvActivity() {
         recycler.post { recycler.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus() }
     }
 
+    /** ☰ on an episode: watched, IMDb info, and Delete (this episode or the whole show) when deleting is on. */
+    private fun episodeMenu(e: Episode) {
+        val ref = com.randyflix.data.EpisodeRef(show, e)
+        val labels = arrayListOf(if (Playback.isWatched(e.id)) "Mark unwatched…" else "Mark watched…", "IMDb info")
+        val actions = arrayListOf<() -> Unit>({ toggleWatched(e) }, { ImdbPanel.showFor(this, ref) })
+        if (Deleter.enabled) {
+            labels += "Delete this episode…"; actions += { Deleter.episode(this, ref) { recreate() } }
+            labels += "Delete the whole show…"; actions += { Deleter.show(this, show) { finish() } }
+        }
+        AlertDialog.Builder(this).setTitle(e.title).setItems(labels.toTypedArray()) { _, i -> actions[i]() }.show()
+    }
+
     private fun toggleWatched(e: Episode) {
         val watched = Playback.isWatched(e.id)
         AlertDialog.Builder(this)
@@ -150,6 +164,7 @@ class ShowActivity : TvActivity() {
             ImageLoader.load(holder.thumb, e.thumb ?: show.fanart, Format.dp(this@ShowActivity, 160))
             holder.itemView.setOnClickListener { Nav.playWithPrompt(this@ShowActivity, e.id, e.title) }
             holder.itemView.setOnLongClickListener { toggleWatched(e); true }
+            holder.itemView.setOnFocusChangeListener { _, has -> if (has) focusedEpisode = e }
         }
     }
 
@@ -163,7 +178,11 @@ class ShowActivity : TvActivity() {
 
     /** ☰: IMDb info. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
-        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::show.isInitialized && ImdbPanel.showFor(this, show)) return true
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::show.isInitialized) {
+            val e = focusedEpisode.takeIf { ::recycler.isInitialized && recycler.hasFocus() }
+            if (e != null) episodeMenu(e) else Nav.itemMenu(this, show) { finish() }
+            return true
+        }
         return super.onKeyDown(keyCode, event)
     }
 }

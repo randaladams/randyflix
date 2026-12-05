@@ -16,8 +16,12 @@ import androidx.fragment.app.FragmentActivity
 import com.randyflix.R
 
 /** The places in the top bar, left to right. */
-enum class Tab(val label: String) {
-    HOME("Home"), MOVIES("Movies"), SHOWS("TV Shows"), MUSIC("Music"), LIVE("Live TV"), SEARCH("Search"), SETTINGS("Settings")
+enum class Tab(val label: String, private val section: String? = null) {
+    HOME("Home"), MOVIES("Movies", "movies"), SHOWS("TV Shows", "tv"), MUSIC("Music", "music"),
+    LIVE("Live TV", "live"), SEARCH("Search"), SETTINGS("Settings");
+
+    /** Hidden in Settings → Sections (Home, Search and Settings never are). */
+    val shown: Boolean get() = section == null || com.randyflix.Settings.sectionShown(section)
 }
 
 /**
@@ -56,7 +60,7 @@ class TopBar(
         setPadding(side, 0, side, 0)
         descendantFocusability = FOCUS_AFTER_DESCENDANTS
 
-        for (tab in Tab.values()) {
+        for (tab in Tab.values().filter { it.shown || it == current }) {
             val view = TextView(activity).apply {
                 text = tab.label
                 textSize = 17f

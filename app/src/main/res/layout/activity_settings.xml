@@ -34,10 +34,12 @@
             <Button android:id="@+id/nav_about" style="@style/NavButton" android:text="About" />
             <Button android:id="@+id/nav_clock" style="@style/NavButton" android:text="Clock" />
             <Button android:id="@+id/nav_connection" style="@style/NavButton" android:text="Connection" />
+            <Button android:id="@+id/nav_deleting" style="@style/NavButton" android:text="Deleting" />
             <Button android:id="@+id/nav_library" style="@style/NavButton" android:text="Library" />
             <Button android:id="@+id/nav_live" style="@style/NavButton" android:text="Live TV" />
             <Button android:id="@+id/nav_playback" style="@style/NavButton" android:text="Playback" />
             <Button android:id="@+id/nav_saver" style="@style/NavButton" android:text="Screen saver" />
+            <Button android:id="@+id/nav_sections" style="@style/NavButton" android:text="Sections" />
             <Button android:id="@+id/nav_sound" style="@style/NavButton" android:text="Sound" />
         </LinearLayout>
         </ScrollView>
@@ -128,6 +130,22 @@
                     <Button android:id="@+id/saver_10" style="@style/StackButton" android:text="10 minutes" />
                     <Button android:id="@+id/saver_30" style="@style/StackButton" android:text="30 minutes" />
                     <Button android:id="@+id/saver_never" style="@style/StackButton" android:text="Never" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/sec_sections" style="@style/SettingsSection">
+                    <TextView style="@style/SectionTitle" android:text="Sections" />
+                    <TextView style="@style/SectionHint" android:text="Hide what you don't use. A hidden section has no tab or home-screen rows, isn't searched, and Refresh library skips it. Settings and Search are always there." />
+                    <Button android:id="@+id/show_movies" style="@style/StackButton" android:text="Movies: Shown" />
+                    <Button android:id="@+id/show_tv" style="@style/StackButton" android:text="TV Shows: Shown" />
+                    <Button android:id="@+id/show_music" style="@style/StackButton" android:text="Music: Shown" />
+                    <Button android:id="@+id/show_live" style="@style/StackButton" android:text="Live TV: Shown" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/sec_deleting" style="@style/SettingsSection">
+                    <TextView style="@style/SectionTitle" android:text="Deleting" />
+                    <TextView style="@style/SectionHint" android:text="Deleting is off until you set a 4-digit PIN. Then ☰ on a movie, show, episode, song or album has Delete, which asks for the PIN and shows what will go. Deleted items are moved to a _deleted folder on the same share, out of RandyFlix: empty it from a computer when you're sure, or move things back to undo." />
+                    <Button android:id="@+id/delete_pin" style="@style/StackButton" android:text="Set a PIN to allow deleting" />
+                    <Button android:id="@+id/delete_off" style="@style/StackButton" android:text="Turn deleting off" />
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/sec_sound" style="@style/SettingsSection">
