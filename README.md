@@ -246,3 +246,15 @@ is in `channels.m3u` and `catalog.m3u` at the time, so added channels get a sche
 run when one exists; `guide-report.txt` lists the channels without one. To point a channel at a
 listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
 
+## Sections, people search and deleting
+
+- **Settings → Sections** hides Movies, TV Shows, Music or Live TV: no tab or home rows, not searched,
+  and Refresh library skips it (what was found before is kept). Settings and Search always show.
+- **Search** matches titles, then people (cast, directors, writers from the .nfo files and the IMDb
+  data), then music artists and albums (selecting one opens it in the Music tab).
+- **Deleting** is off until a 4-digit PIN is set in **Settings → Deleting**. Then ☰ on a movie, show,
+  episode, song or album has Delete: it asks for the PIN, lists what will go with Cancel
+  highlighted, and moves it into a `_deleted` folder at the top of the same share (RandyFlix skips
+  folders starting with `_`). Nothing is erased: move things back from a computer to undo, or empty
+  `_deleted` when you're sure.
+

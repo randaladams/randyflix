@@ -167,6 +167,8 @@ com/randyflix/
     - Home/away (2026-12-03): Settings → Connection on the phone has a Home server (LAN address) and an Away address (Tailscale). `Smb.connect` tries the home address with a 1.5 s check of port 445, then the away one, on every reconnect; `Smb.connectedVia` is shown by the connection test. The TV ignores the away address.
     - Development continues on `main`; both APKs build from it. The `phone` branch is no longer needed.
 
+13. **Sections, people search, delete** (build 65, 2026-12-05; not yet tested on the Firestick): `Settings.sectionShown(key)` ("movies", "tv", "music", "live"; prefs `hidden_sections`), honored by `Tab.shown`, home rows, `Library.search`/`continueWatching`, `Scanner.run` (hidden = keep old index) and `Library.scan` (live/IMDb/music refresh); TvActivity recreates when `Settings.hiddenSections` changes. People: `Movie.people`/`Show.people` from `Nfo.people` (actor names, director, credits); `LibraryJson.VERSION` 3 forces one full rescan; `Library.peopleIndex()` adds IMDb directors/writers/cast. Search results can include music `Artist`/`Album` cards (CardPresenter) that open MusicActivity via `EXTRA_ARTIST`/`EXTRA_ALBUM`. Delete: `ui/Deleter.kt` + `ui/Pin.kt`, PIN hash in settings prefs (`delete_pin`), `Smb.moveToDeleted` renames into `<share>/_deleted/<same path>`, then `Library.forget*` / `MusicLibrary.forgetTracks` update the index. Needs write access to each share (MOVIES has it: crash-log.txt is written there; TV and MUSIC unverified).
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
