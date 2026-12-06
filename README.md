@@ -263,8 +263,10 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
 - **☰ on a movie or show** (tile or page): IMDb info, **Rate it** (1 to 5 stars, kept on the
   Firestick), **Sort movies by…** (in the Movies grid), and Delete when deleting is on. Your stars show
   on movie tiles and on the movie and show pages.
-- **Movies grid order:** title, year (newest first), genre, your rating (best first), or date
-  watched (latest first); remembered.
+- **Movies grid order:** title, year, genre, your rating or date watched, each ascending or
+  descending (☰ → Sort movies by…); remembered. **☰ → Show genres…** ticks which genres to show
+  (or All genres).
 - **Movie and show pages** show when they were added (and a show's newest episode).
-- **Search** has a **Names: On/Off** button: Off searches titles and music only.
+- **Search** has a **Names: On/Off** button under the field (Down from the field): Off searches
+  titles and music only.
 
