@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.widget.Toast
+import com.randyflix.Settings
 import com.randyflix.data.ActionItem
 import com.randyflix.data.Channel
 import com.randyflix.data.ContinueItem
@@ -112,21 +113,61 @@ object Nav {
      * ☰ on a movie or show (tile or page): IMDb info, plus Delete when deleting is on (Settings →
      * Deleting). [changed] runs after a delete. Returns false for anything else.
      */
-    fun itemMenu(activity: Activity, item: Any?, changed: () -> Unit = {}): Boolean {
+    fun itemMenu(
+        activity: Activity, item: Any?,
+        changed: () -> Unit = {},          // after rating
+        deleted: () -> Unit = changed,     // after deleting
+        sort: (() -> Unit)? = null,        // Movies grid: after choosing an order
+    ): Boolean {
         val fa = activity as? androidx.fragment.app.FragmentActivity
-        val delete: Pair<String, () -> Unit> = when (item) {
-            is Movie -> "Delete this movie…" to { fa?.let { Deleter.movie(it, item, changed) }; Unit }
-            is Show -> "Delete this show (every season)…" to { fa?.let { Deleter.show(it, item, changed) }; Unit }
+        val (id, title) = when (item) {
+            is Movie -> item.id to item.title
+            is Show -> item.id to item.title
             else -> return ImdbPanel.showFor(activity, item)
         }
-        if (!Deleter.enabled || fa == null) return ImdbPanel.showFor(activity, item)
+        val labels = ArrayList<String>()
+        val actions = ArrayList<() -> Unit>()
+        labels += "IMDb info"; actions += { ImdbPanel.showFor(activity, item) }
+        labels += Format.stars(Playback.rating(id))?.let { "Your rating: $it  (change)…" } ?: "Rate it (1 to 5 stars)…"
+        actions += { rate(activity, id, title, changed) }
+        if (sort != null) {
+            labels += "Sort movies by: ${com.randyflix.data.MovieSort.current.label}…"
+            actions += { chooseMovieSort(activity, sort) }
+        }
+        if (Deleter.enabled && fa != null) {
+            labels += if (item is Movie) "Delete this movie…" else "Delete this show (every season)…"
+            actions += { if (item is Movie) Deleter.movie(fa, item, deleted) else Deleter.show(fa, item as Show, deleted) }
+        }
+        AlertDialog.Builder(activity).setTitle(title).setItems(labels.toTypedArray()) { _, i -> actions[i]() }.show()
+        return true
+    }
+
+    /** 1–5 stars (or clear), kept on the Firestick. */
+    fun rate(activity: Activity, id: String, title: String, changed: () -> Unit) {
+        val current = Playback.rating(id)
+        val choices = (1..5).map { n -> (if (n == current) "✓  " else "     ") + Format.stars(n) + "   $n" } + "     Clear my rating"
         AlertDialog.Builder(activity)
-            .setTitle(if (item is Movie) item.title else (item as Show).title)
-            .setItems(arrayOf("IMDb info", delete.first)) { _, which ->
-                if (which == 0) ImdbPanel.showFor(activity, item) else delete.second()
+            .setTitle("Rate \"$title\"")
+            .setItems(choices.toTypedArray()) { _, i ->
+                Playback.setRating(id, if (i < 5) i + 1 else 0)
+                Toast.makeText(activity, if (i < 5) "Rated ${Format.stars(i + 1)}" else "Rating cleared", Toast.LENGTH_SHORT).show()
+                changed()
             }
             .show()
-        return true
+    }
+
+    /** Title, year, genre, your rating, or date watched. */
+    fun chooseMovieSort(activity: Activity, sorted: () -> Unit) {
+        val all = com.randyflix.data.MovieSort.values()
+        val current = com.randyflix.data.MovieSort.current
+        AlertDialog.Builder(activity)
+            .setTitle("Sort movies by")
+            .setSingleChoiceItems(all.map { it.label }.toTypedArray(), all.indexOf(current)) { d, i ->
+                d.dismiss()
+                Settings.movieSort = all[i].name
+                sorted()
+            }
+            .show()
     }
 
     fun toggleFavorite(activity: Activity, channel: Channel) {

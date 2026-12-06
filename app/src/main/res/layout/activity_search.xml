@@ -4,14 +4,40 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <EditText
-        android:id="@+id/query"
-        style="@style/Field"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginLeft="48dp"
         android:layout_marginTop="92dp"
         android:layout_marginRight="48dp"
-        android:hint="Search titles, people and music"
-        android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/query"
+            style="@style/Field"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:hint="Search titles, people and music"
+            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" />
+
+        <!-- Names: also search cast, directors and writers (slower). -->
+        <Button
+            android:id="@+id/names_toggle"
+            style="@style/TvButton"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="0dp"
+            android:text="Names: On" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/search_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="48dp"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
 
     <FrameLayout
         android:id="@+id/container"

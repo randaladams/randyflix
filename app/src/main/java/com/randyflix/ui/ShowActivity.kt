@@ -52,6 +52,10 @@ class ShowActivity : TvActivity() {
             "${seasons.count { it != 0 }} seasons",
             "${s.episodes.size} episodes",
             s.genres.takeIf { it.isNotEmpty() }?.take(3)?.joinToString(", "),
+            Format.stars(Playback.rating(s.id))?.let { "Your rating $it" },
+            Format.date(s.episodes.minOfOrNull { it.added } ?: 0L)?.let { "Added $it" },
+            Format.date(s.lastAdded).takeIf { s.episodes.size > 1 && s.lastAdded > (s.episodes.minOfOrNull { it.added } ?: 0L) + 86_400_000L }
+                ?.let { "Newest episode $it" },
         ).joinToString("   ·   ")
         findViewById<TextView>(R.id.plot).text = s.plot ?: ""
 
@@ -180,7 +184,7 @@ class ShowActivity : TvActivity() {
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
         if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::show.isInitialized) {
             val e = focusedEpisode.takeIf { ::recycler.isInitialized && recycler.hasFocus() }
-            if (e != null) episodeMenu(e) else Nav.itemMenu(this, show) { finish() }
+            if (e != null) episodeMenu(e) else Nav.itemMenu(this, show, changed = { recreate() }, deleted = { finish() })
             return true
         }
         return super.onKeyDown(keyCode, event)

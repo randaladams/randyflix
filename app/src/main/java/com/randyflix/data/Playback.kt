@@ -29,6 +29,13 @@ object Playback {
         return Resume(pos, dur, time, part)
     }
 
+    /** Your rating, 1–5 stars, or 0 for none. [id] is a movie's or show's id. */
+    fun rating(id: String): Int = prefs.getInt("r:$id", 0)
+
+    fun setRating(id: String, stars: Int) {
+        if (stars in 1..5) prefs.edit().putInt("r:$id", stars).apply() else prefs.edit().remove("r:$id").apply()
+    }
+
     fun watchedAt(id: String): Long = prefs.getLong("w:$id", 0L)
     fun isWatched(id: String): Boolean = watchedAt(id) > 0L
 

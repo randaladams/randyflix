@@ -124,6 +124,16 @@ object Settings {
         java.security.MessageDigest.getInstance("SHA-256").digest("randyflix-delete:$pin".toByteArray())
             .joinToString("") { "%02x".format(it) }
 
+    /** Search: also match people (cast, directors, writers). The Names button on the Search screen. */
+    var searchPeople: Boolean
+        get() = prefs.getBoolean("search_people", true)
+        set(v) = prefs.edit().putBoolean("search_people", v).apply()
+
+    /** Movies grid order (☰ → Sort movies by…): a [com.randyflix.data.MovieSort] name. */
+    var movieSort: String
+        get() = str("movie_sort", "TITLE")
+        set(v) = prefs.edit().putString("movie_sort", v).apply()
+
     var autoPlayNext: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(v) = prefs.edit().putBoolean("autoplay", v).apply()

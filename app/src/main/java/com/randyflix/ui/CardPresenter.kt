@@ -38,7 +38,8 @@ class CardPresenter : Presenter() {
         when (item) {
             is Movie -> {
                 card.titleText = item.title
-                card.contentText = listOfNotNull(item.year?.toString(), Format.status(item.id)).joinToString("  ·  ")
+                card.contentText = listOfNotNull(item.year?.toString(), Format.stars(com.randyflix.data.Playback.rating(item.id)), Format.status(item.id))
+                    .joinToString("  ·  ")
                 card.setMainImageDimensions(posterW, posterH)
                 ImageLoader.load(card.mainImageView, item.poster, posterW)
             }

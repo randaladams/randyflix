@@ -51,6 +51,13 @@ object Format {
         java.text.SimpleDateFormat(if (com.randyflix.Settings.clock24) "HH:mm" else "h:mm a", java.util.Locale.getDefault())
             .format(java.util.Date(ms))
 
+    /** "★★★★☆" for 4 of 5, or null for no rating. */
+    fun stars(n: Int): String? = if (n in 1..5) "★".repeat(n) + "☆".repeat(5 - n) else null
+
+    /** "Nov 3, 2024" */
+    fun date(ms: Long): String? =
+        if (ms > 0) java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault()).format(java.util.Date(ms)) else null
+
     fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
 
     fun videoInfo(codec: String?, height: Int?, audio: String?): String? {

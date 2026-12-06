@@ -27,9 +27,15 @@ class GridFragment : VerticalGridSupportFragment() {
 
     /** The ☰ button: favorites menu on a channel tile. Returns true if handled. */
     fun onMenuKey(): Boolean {
-        val ch = selected as? Channel ?: return Nav.itemMenu(requireActivity(), selected) {   // movies and shows
-            selected?.let { gone -> items.remove(gone) }   // deleted: off the grid
-        }
+        val ch = selected as? Channel ?: return Nav.itemMenu(   // movies and shows
+            requireActivity(), selected,
+            changed = { if (isMovieGrid()) reload() else items.notifyArrayItemRangeChanged(0, items.size()) },
+            deleted = { selected?.let { gone -> items.remove(gone) } },   // off the grid
+            sort = if (isMovieGrid()) ({
+                reload()
+                android.widget.Toast.makeText(requireContext(), "Sorted by ${com.randyflix.data.MovieSort.current.label.lowercase()}", android.widget.Toast.LENGTH_SHORT).show()
+            }) else null,
+        )
         Nav.channelMenu(requireActivity(), ch, LiveTv.LIST_ALL)
         return true
     }
@@ -46,7 +52,7 @@ class GridFragment : VerticalGridSupportFragment() {
         setOnItemViewSelectedListener { _, item, _, _ -> selected = item }
         when {
             mode == MODE_CHANNELS -> setItems(LiveTv.all())
-            mode == MODE_MOVIES -> setItems(Library.data.movies.sortedBy { it.sortTitle })
+            mode == MODE_MOVIES -> setItems(Library.sortedMovies())
             mode == MODE_SHOWS -> setItems(Library.data.shows.sortedBy { it.sortTitle })
             mode.startsWith(MODE_COLLECTION) -> setItems(Library.collection(mode.removePrefix(MODE_COLLECTION)))
         }
@@ -71,6 +77,13 @@ class GridFragment : VerticalGridSupportFragment() {
         } else if (items.size() > 0) {
             items.notifyArrayItemRangeChanged(0, items.size()) // refresh watched marks
         }
+    }
+
+    private fun isMovieGrid() = arguments?.getString(ARG_MODE) == MODE_MOVIES
+
+    /** The Movies grid again, in the current order (after sorting or rating). */
+    private fun reload() {
+        if (isMovieGrid()) setItems(Library.sortedMovies())
     }
 
     fun setItems(list: List<Any>) {

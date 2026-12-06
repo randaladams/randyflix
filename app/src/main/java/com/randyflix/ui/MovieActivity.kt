@@ -34,6 +34,8 @@ class MovieActivity : TvActivity() {
             m.rating?.let { "★ %.1f".format(it) },
             Format.videoInfo(m.videoCodec, m.height, m.audioCodec),
             m.parts.size.takeIf { it > 1 }?.let { "$it discs" },
+            Format.stars(Playback.rating(m.id))?.let { "Your rating $it" },
+            Format.date(m.added)?.let { "Added $it" },
         ).joinToString("   ·   ")
         findViewById<TextView>(R.id.tagline).apply {
             text = m.tagline
@@ -101,7 +103,7 @@ class MovieActivity : TvActivity() {
 
     /** ☰: IMDb info. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
-        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::movie.isInitialized && Nav.itemMenu(this, movie) { finish() }) return true
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU && ::movie.isInitialized && Nav.itemMenu(this, movie, changed = { recreate() }, deleted = { finish() })) return true
         return super.onKeyDown(keyCode, event)
     }
 }

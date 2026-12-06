@@ -72,6 +72,7 @@ object Imdb {
         movies = section(o.optJSONObject("movies"))
         shows = section(o.optJSONObject("shows"))
         updated = o.optString("updated").ifEmpty { null }
+        Library.warmSearch()   // the people list for Search includes IMDb names
     }
 
     private fun section(o: JSONObject?): Map<String, Info> {

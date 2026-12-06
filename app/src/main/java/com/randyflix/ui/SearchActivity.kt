@@ -8,10 +8,16 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import com.randyflix.R
+import androidx.lifecycle.lifecycleScope
+import com.randyflix.Settings
 import com.randyflix.data.Library
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SearchActivity : TvActivity() {
     private lateinit var grid: GridFragment
+    private var searchJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +33,19 @@ class SearchActivity : TvActivity() {
         val query = findViewById<EditText>(R.id.query)
         bar.downTo(query)
         noResults(true)
+        val note = findViewById<android.widget.TextView>(R.id.search_note)
+        val names = findViewById<android.widget.Button>(R.id.names_toggle)
+        fun showNames() {
+            names.text = if (Settings.searchPeople) "Names: On" else "Names: Off"
+            note.text = if (Settings.searchPeople) "Searches titles, people (cast, directors, writers) and music."
+            else "Searches titles and music only (faster)."
+        }
+        showNames()
+        names.setOnClickListener {
+            Settings.searchPeople = !Settings.searchPeople
+            showNames()
+        }
+        names.nextFocusLeftId = R.id.query
         // Landing on the field opens the keyboard (no need to press Select first).
         query.setOnFocusChangeListener { v, has ->
             if (has) v.postDelayed({
@@ -38,11 +57,18 @@ class SearchActivity : TvActivity() {
             val enterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER || event?.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
             if (enterKey && event?.action != KeyEvent.ACTION_DOWN) return@setOnEditorActionListener true
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE || enterKey) {
-                val results = Library.search(v.text.toString())
-                grid.setItems(results)
-                noResults(results.isEmpty())
+                val text = v.text.toString()
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
-                if (results.isNotEmpty()) grid.view?.requestFocus()
+                note.text = "Searching…"
+                // Off the main thread, so the screen never freezes while it looks.
+                searchJob?.cancel()
+                searchJob = lifecycleScope.launch {
+                    val results = withContext(Dispatchers.Default) { Library.search(text) }
+                    grid.setItems(results)
+                    noResults(results.isEmpty())
+                    note.text = if (results.isEmpty()) "Nothing found for \"$text\"." else "${results.size} found for \"$text\"."
+                    if (results.isNotEmpty()) grid.view?.requestFocus()
+                }
                 true
             } else false
         }

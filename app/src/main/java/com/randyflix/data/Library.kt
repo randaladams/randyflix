@@ -61,6 +61,7 @@ object Library {
         episodeIndex = eps
         data = d
         _version.update { it + 1 }
+        warmSearch()
     }
 
     // ---- deleting (Deleter): take things out of the index without a rescan
@@ -135,7 +136,7 @@ object Library {
      * (cast, director or writer, from the .nfo files and the IMDb data), then music artists and
      * albums. Sections hidden in Settings → Sections are left out.
      */
-    fun search(query: String): List<Any> {
+    fun search(query: String, people: Boolean = Settings.searchPeople): List<Any> {
         val q = normalize(query.trim())
         if (q.isEmpty()) return emptyList()
         val withMovies = Settings.sectionShown("movies")
@@ -146,7 +147,7 @@ object Library {
             data.movies.filter { normalize(it.title).contains(q) || it.collection?.let { c -> normalize(c).contains(q) } == true }
                 .sortedBy { it.sortTitle },
         )
-        if (q.length >= 3) {
+        if (people && q.length >= 3) {
             val people = peopleIndex()
             if (withMovies) out.addAll(data.movies.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 })
             if (withShows) out.addAll(data.shows.filter { people[it.id]?.contains(q) == true }.sortedByDescending { it.year ?: 0 })
@@ -223,6 +224,39 @@ object Library {
 
     fun unwatchedCount(show: Show): Int = show.episodes.count { !Playback.isWatched(it.id) }
 
-    private fun normalize(s: String) =
-        Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+    // Each name is cleaned up once and remembered (search compares tens of thousands of names).
+    private val MARKS = Regex("\\p{M}+")
+    private val plain = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun normalize(s: String) = plain.getOrPut(s) { Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "").lowercase() }
+
+    /** Builds the people list for Search in the background, so the first search doesn't wait for it. */
+    fun warmSearch() {
+        scope.launch { runCatching { peopleIndex() } }
+    }
+
+    /** The Movies grid in the chosen order ([Settings.movieSort]). */
+    fun sortedMovies(sort: MovieSort = MovieSort.current): List<Movie> {
+        val byTitle = compareBy<Movie> { it.sortTitle }
+        return when (sort) {
+            MovieSort.TITLE -> data.movies.sortedWith(byTitle)
+            MovieSort.YEAR -> data.movies.sortedWith(compareByDescending<Movie> { it.year ?: 0 }.then(byTitle))
+            MovieSort.GENRE -> data.movies.sortedWith(compareBy<Movie> { it.genres.firstOrNull() ?: "~" }.then(byTitle))
+            MovieSort.RATING -> data.movies.sortedWith(compareByDescending<Movie> { Playback.rating(it.id) }.then(byTitle))
+            MovieSort.WATCHED -> data.movies.sortedWith(compareByDescending<Movie> { Playback.lastActivity(it.id) }.then(byTitle))
+        }
+    }
+}
+
+/** Orders for the Movies grid (☰ → Sort movies by…). */
+enum class MovieSort(val label: String) {
+    TITLE("Title"),
+    YEAR("Year (newest first)"),
+    GENRE("Genre"),
+    RATING("Your rating (best first)"),
+    WATCHED("Date watched (latest first)");
+
+    companion object {
+        val current: MovieSort get() = values().firstOrNull { it.name == Settings.movieSort } ?: TITLE
+    }
 }
