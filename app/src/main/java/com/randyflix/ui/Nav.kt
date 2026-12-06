@@ -131,8 +131,11 @@ object Nav {
         labels += Format.stars(Playback.rating(id))?.let { "Your rating: $it  (change)…" } ?: "Rate it (1 to 5 stars)…"
         actions += { rate(activity, id, title, changed) }
         if (sort != null) {
-            labels += "Sort movies by: ${com.randyflix.data.MovieSort.current.label}…"
+            labels += "Sort movies by: ${com.randyflix.data.MovieSort.currentLabel}…"
             actions += { chooseMovieSort(activity, sort) }
+            val g = Settings.movieGenres
+            labels += "Show genres: " + (if (g.isEmpty()) "All" else g.sorted().joinToString(", ")) + "…"
+            actions += { chooseGenres(activity, sort) }
         }
         if (Deleter.enabled && fa != null) {
             labels += if (item is Movie) "Delete this movie…" else "Delete this show (every season)…"
@@ -156,17 +159,53 @@ object Nav {
             .show()
     }
 
-    /** Title, year, genre, your rating, or date watched. */
+    /**
+     * Title, year, genre, your rating, or date watched; then ascending or descending. Choosing an
+     * order keeps the direction and choosing a direction keeps the order.
+     */
     fun chooseMovieSort(activity: Activity, sorted: () -> Unit) {
         val all = com.randyflix.data.MovieSort.values()
         val current = com.randyflix.data.MovieSort.current
+        val desc = Settings.movieSortDescending
+        val labels = all.map { (if (it == current) "✓  " else "     ") + it.label } +
+            ((if (!desc) "✓  " else "     ") + "↑  Ascending (${current.direction(false)})") +
+            ((if (desc) "✓  " else "     ") + "↓  Descending (${current.direction(true)})")
         AlertDialog.Builder(activity)
             .setTitle("Sort movies by")
-            .setSingleChoiceItems(all.map { it.label }.toTypedArray(), all.indexOf(current)) { d, i ->
-                d.dismiss()
-                Settings.movieSort = all[i].name
+            .setItems(labels.toTypedArray()) { _, i ->
+                when {
+                    i < all.size -> Settings.movieSort = all[i].name
+                    i == all.size -> Settings.movieSortDescending = false
+                    else -> Settings.movieSortDescending = true
+                }
                 sorted()
             }
+            .show()
+    }
+
+    /** Only some genres in the Movies grid: tick the ones to show (none ticked = every movie). */
+    fun chooseGenres(activity: Activity, changed: () -> Unit) {
+        val genres = com.randyflix.data.Library.movieGenres()
+        if (genres.isEmpty()) {
+            Toast.makeText(activity, "Your movies have no genres in their .nfo files.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val chosen = Settings.movieGenres.toMutableSet()
+        val checked = BooleanArray(genres.size) { genres[it].first in chosen }
+        AlertDialog.Builder(activity)
+            .setTitle("Show only these genres")
+            .setMultiChoiceItems(genres.map { "${it.first}  (${it.second})" }.toTypedArray(), checked) { _, i, on ->
+                if (on) chosen += genres[i].first else chosen -= genres[i].first
+            }
+            .setPositiveButton("Show") { _, _ ->
+                Settings.movieGenres = chosen
+                changed()
+            }
+            .setNeutralButton("All genres") { _, _ ->
+                Settings.movieGenres = emptySet()
+                changed()
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 

@@ -236,27 +236,54 @@ object Library {
     }
 
     /** The Movies grid in the chosen order ([Settings.movieSort]). */
-    fun sortedMovies(sort: MovieSort = MovieSort.current): List<Movie> {
+    /**
+     * The Movies grid: only the chosen genres (if any), in the chosen order and direction
+     * (Settings). Movies with no year, genre, rating or watch date go last either way.
+     */
+    fun sortedMovies(sort: MovieSort = MovieSort.current, descending: Boolean = Settings.movieSortDescending): List<Movie> {
+        val genres = Settings.movieGenres
+        val list = if (genres.isEmpty()) data.movies else data.movies.filter { m -> m.genres.any { it in genres } }
         val byTitle = compareBy<Movie> { it.sortTitle }
+        fun <T : Comparable<T>> by(key: (Movie) -> T?): Comparator<Movie> = Comparator<Movie> { a, b ->
+            val x = key(a)
+            val y = key(b)
+            when {
+                x == null && y == null -> 0
+                x == null -> 1
+                y == null -> -1
+                descending -> y.compareTo(x)
+                else -> x.compareTo(y)
+            }
+        }.then(byTitle)
         return when (sort) {
-            MovieSort.TITLE -> data.movies.sortedWith(byTitle)
-            MovieSort.YEAR -> data.movies.sortedWith(compareByDescending<Movie> { it.year ?: 0 }.then(byTitle))
-            MovieSort.GENRE -> data.movies.sortedWith(compareBy<Movie> { it.genres.firstOrNull() ?: "~" }.then(byTitle))
-            MovieSort.RATING -> data.movies.sortedWith(compareByDescending<Movie> { Playback.rating(it.id) }.then(byTitle))
-            MovieSort.WATCHED -> data.movies.sortedWith(compareByDescending<Movie> { Playback.lastActivity(it.id) }.then(byTitle))
+            MovieSort.TITLE -> list.sortedWith(if (descending) byTitle.reversed() else byTitle)
+            MovieSort.YEAR -> list.sortedWith(by { it.year })
+            MovieSort.GENRE -> list.sortedWith(by { it.genres.firstOrNull() })
+            MovieSort.RATING -> list.sortedWith(by { Playback.rating(it.id).takeIf { r -> r > 0 } })
+            MovieSort.WATCHED -> list.sortedWith(by { Playback.lastActivity(it.id).takeIf { t -> t > 0 } })
         }
     }
+
+    /** Every movie genre with how many movies have it, by name. */
+    fun movieGenres(): List<Pair<String, Int>> =
+        data.movies.flatMap { it.genres }.groupingBy { it }.eachCount().toList().sortedBy { it.first.lowercase() }
 }
 
 /** Orders for the Movies grid (☰ → Sort movies by…). */
-enum class MovieSort(val label: String) {
-    TITLE("Title"),
-    YEAR("Year (newest first)"),
-    GENRE("Genre"),
-    RATING("Your rating (best first)"),
-    WATCHED("Date watched (latest first)");
+enum class MovieSort(val label: String, private val up: String, private val down: String) {
+    TITLE("Title", "A to Z", "Z to A"),
+    YEAR("Year", "oldest first", "newest first"),
+    GENRE("Genre", "A to Z", "Z to A"),
+    RATING("Your rating", "lowest first", "best first"),
+    WATCHED("Date watched", "earliest first", "latest first");
+
+    /** "ascending" / "descending" in words that fit this order. */
+    fun direction(descending: Boolean) = if (descending) down else up
 
     companion object {
         val current: MovieSort get() = values().firstOrNull { it.name == Settings.movieSort } ?: TITLE
+
+        /** "Year, newest first" */
+        val currentLabel: String get() = "${current.label}, ${current.direction(Settings.movieSortDescending)}"
     }
 }

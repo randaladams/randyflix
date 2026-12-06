@@ -33,7 +33,9 @@ class GridFragment : VerticalGridSupportFragment() {
             deleted = { selected?.let { gone -> items.remove(gone) } },   // off the grid
             sort = if (isMovieGrid()) ({
                 reload()
-                android.widget.Toast.makeText(requireContext(), "Sorted by ${com.randyflix.data.MovieSort.current.label.lowercase()}", android.widget.Toast.LENGTH_SHORT).show()
+                val g = com.randyflix.Settings.movieGenres
+                val shown = if (g.isEmpty()) "all movies" else "${items.size()} movies (" + g.sorted().joinToString(", ") + ")"
+                android.widget.Toast.makeText(requireContext(), "Showing $shown · ${com.randyflix.data.MovieSort.currentLabel}", android.widget.Toast.LENGTH_LONG).show()
             }) else null,
         )
         Nav.channelMenu(requireActivity(), ch, LiveTv.LIST_ALL)

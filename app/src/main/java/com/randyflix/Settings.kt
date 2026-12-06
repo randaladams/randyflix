@@ -134,6 +134,16 @@ object Settings {
         get() = str("movie_sort", "TITLE")
         set(v) = prefs.edit().putString("movie_sort", v).apply()
 
+    /** Movies grid: reverse the order (Z to A, newest first, best first, latest first). */
+    var movieSortDescending: Boolean
+        get() = prefs.getBoolean("movie_sort_desc", false)
+        set(v) = prefs.edit().putBoolean("movie_sort_desc", v).apply()
+
+    /** Movies grid: only these genres (empty = every movie). */
+    var movieGenres: Set<String>
+        get() = prefs.getStringSet("movie_genres", null)?.toSet() ?: emptySet()
+        set(v) = prefs.edit().putStringSet("movie_genres", v).apply()
+
     var autoPlayNext: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(v) = prefs.edit().putBoolean("autoplay", v).apply()
