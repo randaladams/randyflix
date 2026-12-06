@@ -258,3 +258,13 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
   folders starting with `_`). Nothing is erased: move things back from a computer to undo, or empty
   `_deleted` when you're sure.
 
+## Ratings, sorting, date added
+
+- **☰ on a movie or show** (tile or page): IMDb info, **Rate it** (1 to 5 stars, kept on the
+  Firestick), **Sort movies by…** (in the Movies grid), and Delete when deleting is on. Your stars show
+  on movie tiles and on the movie and show pages.
+- **Movies grid order:** title, year (newest first), genre, your rating (best first), or date
+  watched (latest first); remembered.
+- **Movie and show pages** show when they were added (and a show's newest episode).
+- **Search** has a **Names: On/Off** button: Off searches titles and music only.
+
