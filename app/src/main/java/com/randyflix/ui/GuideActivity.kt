@@ -38,6 +38,10 @@ import com.randyflix.R
 import com.randyflix.Settings
 import com.randyflix.data.Channel
 import com.randyflix.data.LiveTv
+import com.randyflix.data.Playback
+import com.randyflix.data.Pluto
+import com.randyflix.data.PlutoEpisode
+import com.randyflix.data.PlutoShow
 import com.randyflix.data.Schedule
 import com.randyflix.smb.Smb
 import com.randyflix.smb.StreamDataSource
@@ -53,6 +57,9 @@ import java.util.Locale
  * the same picture to full screen (no reload); there Up/Down change channel, ☰ has favorites,
  * captions and picture size, and Back returns to the guide. Left or the button at the top picks
  * the category. Opening Live TV starts the last channel watched.
+ *
+ * Pluto TV on-demand shows (pluto.txt) are categories too: one row per episode, nothing
+ * previewed, Select plays it in the regular player (resume, watched marks, next episode).
  */
 @OptIn(UnstableApi::class)
 class GuideActivity : TvActivity() {
@@ -73,10 +80,16 @@ class GuideActivity : TvActivity() {
     private var playing: Channel? = null
     private var kind = LiveTv.LIST_EVERY
     private var channels: List<Channel> = emptyList()
+    private var episodes: List<PlutoEpisode> = emptyList()
+    private var plutoShow: PlutoShow? = null
+    private lateinit var art: ImageView
+    /** An on-demand show's episodes are listed, not channels. */
+    private val onDemand: Boolean get() = plutoShow != null
+    private val rowCount: Int get() = if (onDemand) episodes.size else channels.size
     private var index = 0
     private var full = false
 
-    private val tuneHighlighted = Runnable { channels.getOrNull(index)?.let { tune(it) } }
+    private val tuneHighlighted = Runnable { if (!onDemand) channels.getOrNull(index)?.let { tune(it) } }
     private val hideBanner = Runnable { banner.visibility = View.GONE }
     private var counted: Channel? = null
     private val countWatch = Runnable { counted?.let { LiveTv.countWatch(it) } }
@@ -85,7 +98,7 @@ class GuideActivity : TvActivity() {
             if (Schedule.count == 0) Schedule.refresh()   // retries a failed read (once a minute at most)
             updateStrip()
             if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount)   // progress, now/next
-            channels.getOrNull(index)?.let { showInfo(it) }
+            showCurrent()
             handler.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000 + 200)
         }
     }
@@ -109,6 +122,7 @@ class GuideActivity : TvActivity() {
         box = findViewById(R.id.preview_box)
         playerView = findViewById(R.id.preview)
         note = findViewById(R.id.preview_note)
+        art = findViewById(R.id.preview_art)
         banner = findViewById(R.id.fs_banner)
         empty = findViewById(R.id.guide_empty)
         Screen.background(this)
@@ -135,11 +149,12 @@ class GuideActivity : TvActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { LiveTv.version.collect { loadList(keepChannel = channels.getOrNull(index)?.url, focusRows = false) } }
+                launch { LiveTv.version.collect { loadList(keepChannel = currentKey(), focusRows = false) } }
+                launch { Pluto.version.collect { loadList(keepChannel = currentKey(), focusRows = false) } }
                 launch {
                     Schedule.version.collect {
                         if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount)
-                        channels.getOrNull(index)?.let { showInfo(it) }
+                        showCurrent()
                     }
                 }
             }
@@ -183,8 +198,8 @@ class GuideActivity : TvActivity() {
         PictureSize.attach(playerView, p) { "live:" + (playing?.url ?: "") }
         playing = null
         // Start on the highlighted channel straight away, with sound.
-        channels.getOrNull(index)?.let { tune(it) }
-        handler.post(minute)
+        if (!onDemand) channels.getOrNull(index)?.let { tune(it) }
+        handler.post(minute)   // also redraws the rows (watched marks after coming back from an episode)
     }
 
     override fun onPause() {
@@ -200,22 +215,60 @@ class GuideActivity : TvActivity() {
 
     // ---- channel list
 
-    /** (Re)loads the current category, keeping [keepChannel] highlighted if it's in it. */
-    private fun loadList(keepChannel: String?, focusRows: Boolean) {
-        var list = LiveTv.list(kind)
-        if (list.isEmpty() && kind != LiveTv.LIST_EVERY) {
-            kind = LiveTv.LIST_EVERY
-            list = LiveTv.list(kind)
+    /**
+     * (Re)loads the current category, keeping [keepChannel] (a channel URL or episode key)
+     * highlighted if it's in it. [fresh]: just picked from the category list, so a show starts
+     * on its next episode.
+     */
+    private fun loadList(keepChannel: String?, focusRows: Boolean, fresh: Boolean = false) {
+        val wasOnDemand = onDemand
+        val show = if (kind.startsWith(Pluto.LIST_PREFIX)) Pluto.show(kind.removePrefix(Pluto.LIST_PREFIX))?.takeIf { it.episodes.isNotEmpty() } else null
+        if (show != null) {
+            val sameShow = !fresh && plutoShow?.id == show.id
+            plutoShow = show
+            episodes = show.episodes
+            channels = emptyList()
+            index = episodes.indexOfFirst { it.key == keepChannel }.takeIf { it >= 0 }
+                ?: if (sameShow) index.coerceIn(0, episodes.size - 1) else Pluto.upNext(show)
+            chip.text = "${show.name} · on demand  (${episodes.size})  ▾"
+            if (!wasOnDemand) stopPreview()
+        } else {
+            plutoShow = null
+            episodes = emptyList()
+            var list = LiveTv.list(kind)
+            if (list.isEmpty() && kind != LiveTv.LIST_EVERY) {
+                kind = LiveTv.LIST_EVERY
+                list = LiveTv.list(kind)
+            }
+            channels = list
+            index = channels.indexOfFirst { it.url == keepChannel }.takeIf { it >= 0 } ?: index.coerceIn(0, maxOf(0, channels.size - 1))
+            chip.text = "${LiveTv.listName(kind)}  (${channels.size})  ▾"
+            art.visibility = View.GONE
+            if (wasOnDemand) channels.getOrNull(index)?.let { tune(it) }
         }
-        channels = list
-        index = channels.indexOfFirst { it.url == keepChannel }.takeIf { it >= 0 } ?: index.coerceIn(0, maxOf(0, channels.size - 1))
-        chip.text = "${LiveTv.listName(kind)}  (${channels.size})  ▾"
-        empty.visibility = if (channels.isEmpty()) View.VISIBLE else View.GONE
+        empty.visibility = if (rowCount == 0) View.VISIBLE else View.GONE
         empty.text = "No channels yet. Check the RandyFlix folder in Settings → Connection."
-        rows.isFocusable = channels.isNotEmpty()
+        rows.isFocusable = rowCount > 0
         submit(focusRows || rows.hasFocus())
-        channels.getOrNull(index)?.let { showInfo(it) }
+        showCurrent()
         updateStrip()
+    }
+
+    /** The highlighted row's channel URL or episode key. */
+    private fun currentKey(): String? = if (onDemand) episodes.getOrNull(index)?.key else channels.getOrNull(index)?.url
+
+    private fun showCurrent() {
+        if (onDemand) episodes.getOrNull(index)?.let { showEpisode(it) } else channels.getOrNull(index)?.let { showInfo(it) }
+    }
+
+    /** On-demand: no live picture, just the episode's image. */
+    private fun stopPreview() {
+        handler.removeCallbacks(tuneHighlighted)
+        handler.removeCallbacks(countWatch)
+        player?.stop()
+        playing = null
+        note.text = ""
+        art.visibility = View.VISIBLE
     }
 
     /**
@@ -240,16 +293,21 @@ class GuideActivity : TvActivity() {
     }
 
     private fun focusRow(i: Int) {
-        if (channels.isEmpty()) return
-        val at = i.coerceIn(0, channels.size - 1)
+        if (rowCount == 0) return
+        val at = i.coerceIn(0, rowCount - 1)
         (rows.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(at, rows.height / 3)
         rows.post { rows.findViewHolderForAdapterPosition(at)?.itemView?.requestFocus() }
     }
 
     private fun chooseCategory() {
+        val shows = Pluto.shows.filter { it.episodes.isNotEmpty() }
         val kinds = listOf(LiveTv.LIST_EVERY, LiveTv.LIST_FAVORITES, LiveTv.LIST_ALL) +
+            shows.map { Pluto.LIST_PREFIX + it.id } +
             LiveTv.categories().map { LiveTv.LIST_CATEGORY + it }
-        val labels = kinds.map { "${LiveTv.listName(it)}  (${LiveTv.list(it).size})" }
+        val labels = kinds.map { k ->
+            shows.firstOrNull { Pluto.LIST_PREFIX + it.id == k }?.let { "▶ ${it.name} · on demand  (${it.episodes.size})" }
+                ?: "${LiveTv.listName(k)}  (${LiveTv.list(k).size})"
+        }
         AlertDialog.Builder(this)
             .setTitle("Channels")
             .setSingleChoiceItems(labels.toTypedArray(), kinds.indexOf(kind).coerceAtLeast(0)) { d, i ->
@@ -257,12 +315,25 @@ class GuideActivity : TvActivity() {
                 kind = kinds[i]
                 Settings.lastChannelList = kind
                 index = 0
-                loadList(keepChannel = playing?.url, focusRows = true)
+                loadList(keepChannel = if (kind.startsWith(Pluto.LIST_PREFIX)) null else playing?.url ?: Settings.lastChannel, focusRows = true, fresh = true)
             }
             .show()
     }
 
     // ---- top area
+
+    private fun showEpisode(ep: PlutoEpisode) {
+        val show = plutoShow ?: return
+        findViewById<TextView>(R.id.ch_name).text = show.name
+        findViewById<TextView>(R.id.ch_now).text = "${Format.episodeCode(ep.season, ep.number)}  ·  ${ep.name}"
+        findViewById<TextView>(R.id.ch_next).text = listOfNotNull(
+            Format.minutes(((ep.durationMs + 30_000) / 60_000).toInt()),
+            Format.status(ep.key),
+        ).joinToString("  ·  ")
+        findViewById<TextView>(R.id.ch_desc).text = ep.description ?: show.description ?: ""
+        findViewById<TextView>(R.id.ch_marks).text = "Pluto TV  ·  on demand, with Pluto's ad breaks  ·  ☰ for watched marks"
+        ImageLoader.load(art, ep.thumb ?: show.fanart ?: show.poster, Format.dp(this, 420), placeholder = R.drawable.ic_tv)
+    }
 
     private fun showInfo(ch: Channel) {
         val now = Schedule.now(ch.url)
@@ -308,6 +379,7 @@ class GuideActivity : TvActivity() {
     // ---- playing
 
     private fun tune(ch: Channel) {
+        if (onDemand) return
         val p = player ?: return
         handler.removeCallbacks(tuneHighlighted)
         if (playing?.url == ch.url) return
@@ -328,6 +400,10 @@ class GuideActivity : TvActivity() {
 
     private fun onRowHighlighted(i: Int) {
         index = i
+        if (onDemand) {
+            episodes.getOrNull(i)?.let { showEpisode(it) }
+            return
+        }
         val ch = channels.getOrNull(i) ?: return
         showInfo(ch)
         handler.removeCallbacks(tuneHighlighted)
@@ -336,6 +412,10 @@ class GuideActivity : TvActivity() {
     }
 
     private fun enterFull() {
+        if (onDemand) {
+            episodes.getOrNull(index)?.let { Nav.playWithPrompt(this, it.key, it.name) }
+            return
+        }
         val ch = channels.getOrNull(index) ?: return
         tune(ch)
         full = true
@@ -480,22 +560,47 @@ class GuideActivity : TvActivity() {
                 return true
             }
             if (event.keyCode == KeyEvent.KEYCODE_MENU) {
-                if (event.action == KeyEvent.ACTION_UP) channels.getOrNull(index)?.let { Nav.channelMenu(this, it, kind) }
+                if (event.action == KeyEvent.ACTION_UP) {
+                    if (onDemand) episodeMenu() else channels.getOrNull(index)?.let { Nav.channelMenu(this, it, kind) }
+                }
                 return true
             }
         }
         return super.dispatchKeyEvent(event)
     }
 
+    /** ☰ on an episode: play, watched / unwatched, or everything up to here watched. */
+    private fun episodeMenu() {
+        val ep = episodes.getOrNull(index) ?: return
+        val watched = Playback.isWatched(ep.key)
+        val labels = arrayOf("Play", if (watched) "Mark unwatched" else "Mark watched", "Mark watched up to here", "Mark the whole show unwatched")
+        AlertDialog.Builder(this)
+            .setTitle("${Format.episodeCode(ep.season, ep.number)} · ${ep.name}")
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> Nav.playWithPrompt(this, ep.key, ep.name)
+                    1 -> Playback.setWatched(ep.key, !watched)
+                    2 -> episodes.take(index + 1).forEach { Playback.setWatched(it.key, true) }
+                    3 -> episodes.forEach { Playback.setWatched(it.key, false) }
+                }
+                if (which > 0) {
+                    adapter.notifyItemRangeChanged(0, adapter.itemCount)
+                    showCurrent()
+                }
+            }
+            .show()
+    }
+
     // ---- rows
 
     private inner class RowAdapter : RecyclerView.Adapter<RowHolder>() {
-        override fun getItemCount() = channels.size
+        override fun getItemCount() = rowCount
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             RowHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_guide_row, parent, false))
 
         override fun onBindViewHolder(h: RowHolder, position: Int) {
+            if (onDemand) return bindEpisode(h, episodes[position])
             val ch = channels[position]
             val nowMs = System.currentTimeMillis()
             ImageLoader.load(h.logo, ch.logo, Format.dp(this@GuideActivity, 76), placeholder = R.drawable.ic_tv)
@@ -520,6 +625,25 @@ class GuideActivity : TvActivity() {
                 index = h.bindingAdapterPosition
                 enterFull()
             }
+        }
+    }
+
+    /** Episode row: picture | S1E2 | title (with how far you got) | length or watched. */
+    private fun bindEpisode(h: RowHolder, ep: PlutoEpisode) {
+        ImageLoader.load(h.logo, ep.thumb, Format.dp(this, 76), placeholder = R.drawable.ic_tv)
+        val watched = Playback.isWatched(ep.key)
+        val resume = Playback.resume(ep.key)
+        h.name.text = listOfNotNull("✓".takeIf { watched }, Format.episodeCode(ep.season, ep.number)).joinToString(" ")
+        h.nowCell.visibility = View.VISIBLE
+        h.next.visibility = View.VISIBLE
+        h.wide.visibility = View.GONE
+        h.now.text = ep.name
+        h.progress.progress = ((resume?.fraction ?: 0f) * 1000).toInt()
+        h.next.text = Format.status(ep.key) ?: Format.minutes(((ep.durationMs + 30_000) / 60_000).toInt()) ?: ""
+        h.itemView.setOnFocusChangeListener { _, has -> if (has) onRowHighlighted(h.bindingAdapterPosition) }
+        h.itemView.setOnClickListener {
+            index = h.bindingAdapterPosition
+            enterFull()
         }
     }
 

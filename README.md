@@ -270,3 +270,23 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
 - **Search** has a **Names: On/Off** button under the field (Down from the field): Off searches
   titles and music only.
 
+
+## Pluto TV on demand
+
+Free on-demand shows from [Pluto TV](https://pluto.tv) appear as categories in the **Live TV** guide's category
+list (Left, or the button at the top), marked ▶ … · on demand. A show lists one row per episode with
+how far you got; the picture at the top is the episode's, and nothing plays until you choose one.
+**Select** plays it in the regular player: resume, bookmarks, captions and auto-play of the next
+episode work as for your own shows. **☰** on an episode: play, mark watched or unwatched, mark
+everything up to here watched, or mark the whole show unwatched. Pluto's own ad breaks play, as on
+Pluto's website.
+
+The shows are listed in `pluto.txt` in the RandyFlix folder, one per line: the show's Pluto page link
+(e.g. `https://pluto.tv/us/shows/cheers-ptv2/`) or its series ID. Lines starting with `#` are
+ignored. RandyFlix writes the file with Cheers in it the first time; edit it from a computer, then
+restart or Refresh library. Episode lists come from Pluto on each start and refresh, and are kept on
+the Firestick in case Pluto can't be reached.
+
+If an episode won't play or a list can't be fetched, the details (what was tried, Pluto's reply)
+go in `crash-log.txt` and **Settings → About** shows it as the last problem. About also lists the
+Pluto shows and their episode counts.

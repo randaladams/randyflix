@@ -18,6 +18,7 @@ class App : Application() {
         Playback.init(this)
         Library.load(this)
         LiveTv.load(this)
+        com.randyflix.data.Pluto.load(this)
         Backgrounds.load(this)
         MusicLibrary.load(this)
         com.randyflix.data.Imdb.load(this)

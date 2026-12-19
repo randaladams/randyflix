@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -46,6 +48,24 @@ object CrashLog {
         upload()
     }
 
+    /**
+     * Records a problem that isn't a crash (e.g. a Pluto TV episode that won't play), the same way:
+     * added to crash-log.txt on the share (right away) and shown in Settings → About.
+     * [title] is the one-line summary, [detail] what was tried and what came back.
+     */
+    fun note(title: String, detail: String) {
+        if (!::pending.isInitialized) return
+        runCatching {
+            val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val entry = "=== $time  RandyFlix $version  screen: $screen  (not a crash)\n$title\n$detail\n\n"
+            synchronized(this) {
+                pending.appendText(entry)
+                latest.writeText(entry)
+            }
+        }
+        upload()
+    }
+
     /** "Nov 22 14:03 · IllegalStateException: …" for Settings → About, or null. */
     fun lastSummary(): String? = runCatching {
         if (!latest.exists()) return null
@@ -58,13 +78,23 @@ object CrashLog {
     /** Adds any recorded crashes to <RandyFlix folder>/crash-log.txt on the share. */
     private fun upload() {
         if (!pending.exists() || Settings.appFolder.isBlank()) return
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runCatching {
-                val path = "${Settings.appFolder}/crash-log.txt"
-                val before = runCatching { Smb.readBytes(path).toString(Charsets.UTF_8) }.getOrDefault("")
-                Smb.writeBytes(path, (before + pending.readText()).takeLast(200_000).toByteArray())
-                pending.delete()
+        scope.launch {
+            uploading.withLock {
+                runCatching {
+                    if (!pending.exists()) return@runCatching
+                    val add = synchronized(this@CrashLog) { pending.readText().also { pending.delete() } }
+                    try {
+                        val path = "${Settings.appFolder}/crash-log.txt"
+                        val before = runCatching { Smb.readBytes(path).toString(Charsets.UTF_8) }.getOrDefault("")
+                        Smb.writeBytes(path, (before + add).takeLast(200_000).toByteArray())
+                    } catch (e: Exception) {
+                        synchronized(this@CrashLog) { pending.appendText(add) }   // try again next time
+                    }
+                }
             }
         }
     }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val uploading = Mutex()
 }

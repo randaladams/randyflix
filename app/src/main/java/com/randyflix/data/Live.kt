@@ -153,6 +153,7 @@ object LiveTv {
 
     /** Re-reads the playlist and the catalog from the share. Cheap, so it runs on every start and library refresh. */
     fun refresh() {
+        Pluto.refresh()   // the guide's on-demand shows
         scope.launch {
             val path = Settings.livePlaylist
             if (path.isBlank()) {

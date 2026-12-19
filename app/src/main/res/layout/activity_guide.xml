@@ -161,6 +161,15 @@
             app:show_buffering="when_playing"
             app:use_controller="false" />
 
+        <!-- On-demand categories (Pluto TV): the highlighted episode's picture instead of a preview. -->
+        <ImageView
+            android:id="@+id/preview_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/preview_note"
             android:layout_width="wrap_content"

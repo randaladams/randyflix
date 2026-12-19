@@ -73,6 +73,11 @@ class SettingsActivity : TvActivity() {
                 "\nIMDb info: " + (if (com.randyflix.data.Imdb.count > 0)
                     "${com.randyflix.data.Imdb.count} movies and shows (updated ${com.randyflix.data.Imdb.updated?.replace('T', ' ') ?: "?"})"
                 else "none yet (made weekly on the Pi by imdb_update.py)") +
+                "\nPluto TV on demand: " + com.randyflix.data.Pluto.let { p ->
+                    (if (p.shows.isNotEmpty()) p.shows.joinToString(", ") { "${it.name} (${it.episodes.size} episodes)" }
+                    else "no shows yet (pluto.txt in the RandyFlix folder)") +
+                        (p.error?.let { "\n  Last refresh: $it" } ?: "")
+                } +
                 (com.randyflix.CrashLog.lastSummary()?.let { "\n\nLast problem: $it  (details in crash-log.txt in the RandyFlix folder)" } ?: "")
 
         findViewById<Button>(R.id.save).setOnClickListener {
