@@ -437,6 +437,13 @@ class Scanner(
             return t
         }
 
+        /** The file or folder isn't there (SMB says STATUS_OBJECT_NAME_NOT_FOUND / _PATH_NOT_FOUND). */
+        fun isNotFound(e: Throwable): Boolean =
+            generateSequence(e) { it.cause }.any { t ->
+                val m = t.message ?: ""
+                m.contains("NOT_FOUND") || m.contains("not found", true) || t is java.io.FileNotFoundException
+            }
+
         fun describe(e: Throwable): String {
             // The server's name couldn't be looked up (the message is just the name).
             if (e is java.net.UnknownHostException || e.cause is java.net.UnknownHostException) {

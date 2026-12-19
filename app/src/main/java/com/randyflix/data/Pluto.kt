@@ -130,7 +130,7 @@ object Pluto {
             val text = try {
                 Smb.readBytes(path).toString(Charsets.UTF_8)
             } catch (e: Exception) {
-                if (!Scanner.describe(e).contains("not found", true)) {
+                if (!Scanner.isNotFound(e)) {
                     error = "pluto.txt: ${Scanner.describe(e)}"
                     return@launch   // share unreachable: keep the cached shows
                 }

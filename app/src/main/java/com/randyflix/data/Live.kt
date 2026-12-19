@@ -179,7 +179,7 @@ object LiveTv {
                 catalogCache.writeText(text)
                 cat = M3u.parse(text, folder())
             } catch (e: Exception) {
-                if (error == null && Scanner.describe(e).contains("not found", true)) {
+                if (error == null && Scanner.isNotFound(e)) {
                     catalogCache.delete()
                     cat = emptyList()
                 }
