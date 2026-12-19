@@ -283,7 +283,9 @@ Pluto's website.
 
 The shows are listed in `pluto.txt` in the RandyFlix folder, one per line: the show's Pluto page link
 (e.g. `https://pluto.tv/us/shows/cheers-ptv2/`) or its series ID. Lines starting with `#` are
-ignored. RandyFlix writes the file with Cheers in it the first time; edit it from a computer, then
+ignored. Use the link for shows from Pluto's newer catalog, whose pages have a number in the address
+(e.g. `https://pluto.tv/us/shows/3120169/` for Sanford and Son): their episodes are read from the
+show's pages on pluto.tv. RandyFlix writes the file with Cheers in it the first time; edit it from a computer, then
 restart or Refresh library. Episode lists come from Pluto on each start and refresh, and are kept on
 the Firestick in case Pluto can't be reached.
 

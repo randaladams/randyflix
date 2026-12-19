@@ -188,7 +188,92 @@ object Pluto {
         } catch (e: Exception) {
             tries += "v4: ${e.message}"
         }
+        // 3. Shows from Pluto's newer catalog (pages like pluto.tv/us/shows/3120169/) aren't in
+        //    either list; their episodes are read from the show's pages on pluto.tv, as the
+        //    website does. The episode IDs are the usual ones, so they play the same way.
+        if (!HEX_ID.matches(id)) {
+            try {
+                return fetchFromWebsite(id)
+            } catch (e: Exception) {
+                tries += "website: ${e.message}"
+            }
+        }
         throw IOException(tries.joinToString("; "))
+    }
+
+    private val NEXT_DATA = Regex("""<script id="__NEXT_DATA__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+
+    /** The page's built-in data (Next.js) and its cached queries, by query name. */
+    private fun websiteQueries(url: String): Map<String, JSONObject> {
+        val html = get(url, mapOf("Accept" to "text/html"))
+        val json = NEXT_DATA.find(html)?.groupValues?.get(1) ?: throw IOException("no page data at $url")
+        val qs = JSONObject(json).getJSONObject("props").getJSONObject("pageProps")
+            .getJSONObject("dehydratedState").getJSONArray("queries")
+        val out = HashMap<String, JSONObject>()
+        for (i in 0 until qs.length()) {
+            val q = qs.getJSONObject(i)
+            val name = q.optJSONArray("queryKey")?.optString(0) ?: continue
+            q.optJSONObject("state")?.optJSONObject("data")?.let { out[name] = it }
+        }
+        return out
+    }
+
+    private fun fetchFromWebsite(slug: String): PlutoShow {
+        val base = "https://pluto.tv/us/shows/" + URLEncoder.encode(slug, "UTF-8")
+        val first = websiteQueries("$base/")
+        val show = first["show-home"]?.optJSONObject("showHome")?.optJSONObject("show")
+            ?: throw IOException("no show on the page")
+        fun seasonOf(q: Map<String, JSONObject>): JSONObject? =
+            q["full-episodes-pagination"]?.optJSONArray("pages")?.optJSONObject(0)?.optJSONObject("fullEpisodes")
+        val firstSeason = seasonOf(first) ?: throw IOException("no episode list on the page")
+        val nums = firstSeason.optJSONArray("availableSeasonNums")?.let { a -> (0 until a.length()).map { a.optString(it) } }
+            ?: show.optJSONArray("seasons")?.let { a -> (0 until a.length()).map { a.optJSONObject(it).optString("seasonNum") } }
+            ?: emptyList()
+        val showId = show.optString("id").ifBlank { slug }
+        // Season pages need the show's name in the address, not its number (pluto.tv/us/shows/3120169/).
+        val seasonsBase = "https://pluto.tv/us/shows/" + URLEncoder.encode(show.optString("slug").ifBlank { slug }, "UTF-8")
+        val eps = LinkedHashMap<String, PlutoEpisode>()
+        fun add(season: JSONObject) {
+            val list = season.optJSONArray("episodes") ?: return
+            for (j in 0 until list.length()) {
+                val e = list.optJSONObject(j) ?: continue
+                val eid = e.optString("contentId")
+                if (!HEX_ID.matches(eid) || e.optString("status", "AVAILABLE") != "AVAILABLE") continue
+                val seasonNo = e.optString("seasonNum").toIntOrNull() ?: 0
+                var epNo = e.optString("episodeNum").toIntOrNull() ?: (j + 1)
+                if (seasonNo > 0 && epNo / 100 == seasonNo && epNo % 100 > 0) epNo %= 100   // "S1 E101" -> E1
+                eps[eid] = PlutoEpisode(
+                    id = eid,
+                    showId = showId,
+                    season = seasonNo,
+                    number = epNo,
+                    name = e.optString("title").ifBlank { e.optString("label") }.ifBlank { "Episode ${j + 1}" },
+                    description = e.optString("description").ifBlank { null },
+                    durationMs = e.optLong("duration", 0L) * 1000,
+                    thumb = e.optString("thumb").ifBlank { null }?.replace("/w300-", "/w640-"),
+                )
+            }
+        }
+        add(firstSeason)
+        val have = eps.values.map { it.season.toString() }.toSet()
+        for (n in nums) {
+            if (n in have) continue
+            try {
+                seasonOf(websiteQueries("$seasonsBase/season/$n/"))?.let { add(it) }
+            } catch (e: Exception) {
+                throw IOException("season $n: ${e.message}")
+            }
+        }
+        if (eps.isEmpty()) throw IOException("no episodes on the show's pages")
+        val art = show.optJSONObject("showAssets")?.optString("filepath_video_endcard_show_image")?.ifBlank { null }
+        return PlutoShow(
+            id = slug,
+            name = show.optString("title").ifBlank { slug },
+            description = show.optString("description").ifBlank { null },
+            poster = art,
+            fanart = art,
+            episodes = eps.values.sortedWith(compareBy({ it.season }, { it.number })),
+        )
     }
 
     private fun parseShow(requested: String, o: JSONObject): PlutoShow {
