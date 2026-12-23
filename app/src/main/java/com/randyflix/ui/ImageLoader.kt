@@ -61,6 +61,14 @@ object ImageLoader {
         (view.getTag(R.id.image_job) as? Job)?.cancel()
     }
 
+    /** Drops every cached size of [source] (a picture that was just replaced on the share). */
+    fun forget(context: Context, source: String?) {
+        if (source.isNullOrEmpty()) return
+        memory.snapshot().keys.filter { it.substringAfter('|') == source }.forEach { memory.remove(it) }
+        val prefix = md5(source) + "_"
+        File(context.cacheDir, "img").listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+    }
+
     fun clearCache(context: Context) {
         memory.evictAll()
         File(context.cacheDir, "img").deleteRecursively()
@@ -68,7 +76,7 @@ object ImageLoader {
 
     private fun fetch(context: Context, source: String, width: Int, key: String): Bitmap? {
         val dir = File(context.cacheDir, "img").apply { mkdirs() }
-        val cached = File(dir, md5(key) + ".jpg")
+        val cached = File(dir, md5(source) + "_" + width + ".jpg")
         if (cached.exists()) BitmapFactory.decodeFile(cached.path)?.let { return it }
 
         val bytes = when {

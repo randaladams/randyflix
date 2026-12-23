@@ -100,6 +100,7 @@ object Library {
             Schedule.refresh(force = true)
         }
         if (Settings.sectionShown("movies") || Settings.sectionShown("tv")) Imdb.refresh()
+        if (Settings.sectionShown("movies")) scope.launch { Tmdb.loadKey() }
         if (Settings.sectionShown("music")) MusicLibrary.scan(full)
         Backgrounds.refresh()
         job = scope.launch {
@@ -120,6 +121,19 @@ object Library {
             } catch (e: Exception) {
                 _state.value = ScanState.Failed(Scanner.describe(e))
             }
+        }
+    }
+
+    /**
+     * Re-reads one movie's folder (after Look up on TMDB saved files there): marks it changed so
+     * the next incremental scan rebuilds it, then scans. Replacing a file doesn't always change the
+     * folder's modified time, so the scanner wouldn't notice on its own.
+     */
+    fun rescanMovie(movie: Movie) {
+        scope.launch(Dispatchers.Main) {
+            job?.join()   // a scan that's already running started from the old index
+            data = data.copy(movies = data.movies.map { if (it.folder == movie.folder) it.copy(stamp = -1L) else it })
+            scan(false)
         }
     }
 

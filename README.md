@@ -292,3 +292,19 @@ the Firestick in case Pluto can't be reached.
 If an episode won't play or a list can't be fetched, the details (what was tried, Pluto's reply)
 go in `crash-log.txt` and **Settings → About** shows it as the last problem. About also lists the
 Pluto shows and their episode counts.
+
+## Look up a movie on TMDB
+
+For a movie with missing or wrong details or pictures: **☰ → Look up on TMDB**. RandyFlix lists the
+matches from [TMDB](https://www.themoviedb.org), the one with the same IMDb ID first, plus **Search
+for another title…** (add the year at the end to narrow it, e.g. `Aliens 1986`). Pick the right
+one, then tick what to save: **Details** (plot, cast, genres, rating, runtime, rating certificate,
+collection), **Poster**, **Fan art**. Each says whether it replaces what's there or fills a gap.
+
+The files are saved next to the movie on the share, like tinyMediaManager does, so every device
+sees them: the movie's `.nfo` (an existing one is updated and keeps its video and audio info),
+`<video name>-poster.jpg` and `<video name>-fanart.jpg`. The movie is re-read right away.
+
+It needs your TMDB key: put your **API Key** (or the longer **API Read Access Token**) from
+themoviedb.org → Settings → API on the first line of `tmdb.txt` in the RandyFlix folder. Settings →
+About shows whether it was found. The key stays on your share; it isn't in the app or on GitHub.

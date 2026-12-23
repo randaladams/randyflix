@@ -73,6 +73,7 @@ class SettingsActivity : TvActivity() {
                 "\nIMDb info: " + (if (com.randyflix.data.Imdb.count > 0)
                     "${com.randyflix.data.Imdb.count} movies and shows (updated ${com.randyflix.data.Imdb.updated?.replace('T', ' ') ?: "?"})"
                 else "none yet (made weekly on the Pi by imdb_update.py)") +
+                "\nTMDB lookups (☰ on a movie): " + (if (com.randyflix.data.Tmdb.hasKey) "key found in tmdb.txt" else "no key yet (tmdb.txt in the RandyFlix folder)") +
                 "\nPluto TV on demand: " + com.randyflix.data.Pluto.let { p ->
                     (if (p.shows.isNotEmpty()) p.shows.joinToString(", ") { "${it.name} (${it.episodes.size} episodes)" }
                     else "no shows yet (pluto.txt in the RandyFlix folder)") +

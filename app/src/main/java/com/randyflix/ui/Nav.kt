@@ -110,7 +110,7 @@ object Nav {
     }
 
     /**
-     * ☰ on a movie or show (tile or page): IMDb info, plus Delete when deleting is on (Settings →
+     * ☰ on a movie or show (tile or page): IMDb info, TMDB lookup (movies), plus Delete when deleting is on (Settings →
      * Deleting). [changed] runs after a delete. Returns false for anything else.
      */
     fun itemMenu(
@@ -128,6 +128,9 @@ object Nav {
         val labels = ArrayList<String>()
         val actions = ArrayList<() -> Unit>()
         labels += "IMDb info"; actions += { ImdbPanel.showFor(activity, item) }
+        if (item is Movie) {
+            labels += "Look up on TMDB (poster, fan art, details)…"; actions += { TmdbLookup.start(activity, item) }
+        }
         labels += Format.stars(Playback.rating(id))?.let { "Your rating: $it  (change)…" } ?: "Rate it (1 to 5 stars)…"
         actions += { rate(activity, id, title, changed) }
         if (sort != null) {
