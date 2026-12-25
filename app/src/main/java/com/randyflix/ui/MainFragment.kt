@@ -9,7 +9,6 @@ import androidx.leanback.app.BrowseSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
-import androidx.leanback.widget.ListRowPresenter
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
 import androidx.lifecycle.Lifecycle
@@ -26,7 +25,8 @@ import kotlinx.coroutines.launch
 
 /** Home screen: Continue Watching, Live TV and Recently Added rows. Movies, TV Shows, Search and Settings are in the top bar. */
 class MainFragment : BrowseSupportFragment() {
-    private val rowsAdapter = ArrayObjectAdapter(ListRowPresenter())
+    private val rowPresenter = TouchRowPresenter()
+    private val rowsAdapter = ArrayObjectAdapter(rowPresenter)
     private val rowIds = ArrayList<String>()
     private var selected: Any? = null
 
@@ -39,6 +39,7 @@ class MainFragment : BrowseSupportFragment() {
 
     /** Back to the first row (Back from the rows, on the way up to the top bar). */
     fun scrollToTop() {
+        TouchGrid.reset(rowPresenter.list)
         if (rowsAdapter.size() > 0) setSelectedPosition(0, false)
     }
 
@@ -99,6 +100,7 @@ class MainFragment : BrowseSupportFragment() {
                 }
             }
         } else {
+            TouchGrid.reset(rowPresenter.list)
             rowsAdapter.clear()
             rows.forEachIndexed { i, (_, label, items) ->
                 val rowAdapter = ArrayObjectAdapter(CardPresenter())

@@ -15,6 +15,7 @@ import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.leanback.widget.FocusHighlight
 import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.VerticalGridPresenter
+import androidx.leanback.widget.VerticalGridView
 import com.randyflix.R
 import com.randyflix.data.Channel
 import com.randyflix.data.Library
@@ -24,6 +25,7 @@ import com.randyflix.data.LiveTv
 class GridFragment : VerticalGridSupportFragment() {
     private val items = ArrayObjectAdapter(CardPresenter())
     private var selected: Any? = null
+    private var grid: VerticalGridView? = null
 
     /** The ☰ button: favorites menu on a channel tile. Returns true if handled. */
     fun onMenuKey(): Boolean {
@@ -47,8 +49,15 @@ class GridFragment : VerticalGridSupportFragment() {
         val mode = arguments?.getString(ARG_MODE) ?: MODE_MOVIES
         title = arguments?.getString(ARG_TITLE) ?: getString(R.string.app_name)
         // Channel tiles are wide, so fewer per row.
-        gridPresenter = VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_SMALL)
-            .apply { numberOfColumns = if (mode == MODE_CHANNELS) 3 else 6 }
+        val presenter = object : VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_SMALL) {
+            override fun initializeGridViewHolder(vh: VerticalGridPresenter.ViewHolder) {
+                super.initializeGridViewHolder(vh)
+                grid = vh.gridView
+                TouchGrid.attach(vh.gridView, lockSideways = true)
+            }
+        }
+        presenter.numberOfColumns = if (mode == MODE_CHANNELS) 3 else 6
+        gridPresenter = presenter
         adapter = items
         onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ -> Nav.open(requireActivity(), item) }
         setOnItemViewSelectedListener { _, item, _, _ -> selected = item }
@@ -89,6 +98,7 @@ class GridFragment : VerticalGridSupportFragment() {
     }
 
     fun setItems(list: List<Any>) {
+        TouchGrid.reset(grid)   // a new order starts from Leanback's own position
         items.clear()
         items.addAll(0, list)
     }
