@@ -17,6 +17,7 @@ class App : Application() {
         CrashLog.install(this)
         Playback.init(this)
         Library.load(this)
+        com.randyflix.ui.CardPresenter.preloadHome(this)   // needs Playback and Library
         LiveTv.load(this)
         com.randyflix.data.Pluto.load(this)
         Backgrounds.load(this)

@@ -74,12 +74,12 @@ class CardPresenter : Presenter() {
                     is Movie -> {
                         card.titleText = t.title
                         card.contentText = status
-                        ImageLoader.load(card.mainImageView, t.fanart ?: t.poster, wideW)
+                        ImageLoader.load(card.mainImageView, continueArt(t), wideW)
                     }
                     is EpisodeRef -> {
                         card.titleText = t.show.title
                         card.contentText = "${Format.episodeCode(t.episode.season, t.episode.episode)} · ${t.episode.title} · $status"
-                        ImageLoader.load(card.mainImageView, t.episode.thumb ?: t.show.fanart ?: t.show.poster, wideW)
+                        ImageLoader.load(card.mainImageView, continueArt(t), wideW)
                     }
                 }
             }
@@ -113,5 +113,29 @@ class CardPresenter : Presenter() {
         const val POSTER_H = 195
         const val WIDE_W = 240
         const val WIDE_H = 135
+
+        /** The picture on a Continue Watching tile. */
+        private fun continueArt(target: Any): String? = when (target) {
+            is Movie -> target.fanart ?: target.poster
+            is EpisodeRef -> target.episode.thumb ?: target.show.fanart ?: target.show.poster
+            else -> null
+        }
+
+        /**
+         * Reads the saved pictures for the first tiles of the home screen's rows (see MainFragment)
+         * while the app starts. Widths must match the tiles', so the phone's screen scaling applies.
+         */
+        fun preloadHome(context: android.content.Context) = ImageLoader.preload(context) {
+            val scaled = com.randyflix.Device.wrap(context)
+            val posterW = Format.dp(scaled, POSTER_W)
+            val wideW = Format.dp(scaled, WIDE_W)
+            val out = ArrayList<Pair<String, Int>>()
+            Library.continueWatching().take(6).forEach { c -> continueArt(c.target)?.let { out += it to wideW } }
+            if (com.randyflix.Settings.sectionShown("movies"))
+                Library.recentMovies().take(10).forEach { m -> m.poster?.let { out += it to posterW } }
+            if (com.randyflix.Settings.sectionShown("tv"))
+                Library.recentShows().take(10).forEach { s -> s.poster?.let { out += it to posterW } }
+            out
+        }
     }
 }
