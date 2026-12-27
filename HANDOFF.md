@@ -20,7 +20,7 @@ Each item in §7 says whether that feature has been tried on the Firestick.
 A sideloaded Fire TV app for browsing and playing my own movie and TV library, stored on a Raspberry Pi 3 that shares it over Samba. It's like Kodi, but trimmed down to only what this collection needs.
 
 **Features in this version**
-- **Top bar on every menu screen:** tabs for Home, Movies, TV Shows, Music, Live TV, Search and Settings, plus a large clock. Back goes to the top bar first; Back on Home asks "Exit RandyFlix?".
+- **Top bar on every menu screen:** tabs for Home, Movies, TV Shows, Music, Live TV, Search, Movie Finder and Settings, plus a large clock. Back goes to the top bar first; Back on Home asks "Exit RandyFlix?".
 - **Home screen:** Continue Watching (in-progress items plus the next episode of each show I'm watching), Live TV (favorites, My channels, Channel guide), Recently Added Movies, and Recently Updated Shows.
 - **Movies:** an A–Z poster grid. Each movie page has fanart, poster, plot, rating, runtime, codec info, the subtitle list, Play/Resume, Start over, Bookmarks, Mark watched, and a link to its collection. Multi-disc movies play every disc in order.
 - **TV:** season tabs and an episode list with thumbnails and progress bars. It opens on the next unwatched episode. Holding Select marks an episode or a whole season watched.
@@ -113,6 +113,8 @@ com/randyflix/
   data/Imdb.kt                   loads and caches imdb.json from the RandyFlix folder
   data/Tmdb.kt                   TMDB lookup (☰ on a movie): key from tmdb.txt, search, details, writing .nfo/poster/fanart
   ui/LetterBar.kt                the alphabet down the left of the Movies grid
+  data/MovieFinder.kt            Movie Finder's questions and matching
+  ui/FinderActivity.kt           the Movie Finder tab
   ui/TouchGrid.kt                phone: keeps Leanback's grids and rows still under a finger
   ui/TmdbLookup.kt               its dialogs: matches, search another title, what to save
   data/Pluto.kt                  Pluto TV on demand: pluto.txt, episode lists, session + stream addresses
@@ -189,6 +191,8 @@ com/randyflix/
 20. **Last grid row, Search, IMDb page, letters** (2026-12-27; **not tried on a device yet**): (a) `GridFragment.onGridKey`: Down with no tile straight below (partly filled last row) goes to the last tile; Leanback itself stays put. All poster and channel grids. (b) Search: the Names switch sits above the field. (c) `ImdbPanel` is a full-screen `Dialog`: poster + QR left, text in a focusable ScrollView right, plot from the library, cast in two columns; Back or Select closes. (d) `LetterBar`, Movies only and only in title order: built from `sortTitle`, so "The Matrix" is under M. Like `TopBar`, it hides itself from focus searches unless it has the highlight; `onGridKey` sends Left from the first column to it. `jumpTo` calls `TouchGrid.reset` first so the phone lands on the right row.
 
 21. **Names on the IMDb page are links** (2026-12-27; **not tried on a device yet**): each director, writer and actor opens `SearchActivity.personIntent`, which uses `Library.withPerson` (whole-name match on cast, directors and writers; ignores the Names switch and titles). The dialog stays open underneath so Back returns to it, except over the player, which restarts playback when it returns.
+
+22. **Movie Finder** (2026-12-27; **not tried on a device yet**): top-bar tab `Tab.FINDER` between Search and Settings, hidden with the Movies section. Movies only, five questions (genre, length, era, IMDb rating, seen before); Randy left out who's watching and cast. `data/MovieFinder.kt` holds the questions and the matching: choices are counted against the *earlier* answers only, and picked choices that no longer fit anything are dropped when a question is shown again, so the results are never empty. `FinderActivity` shows one question at a time in `activity_finder.xml`, results in a `GridFragment` (MODE_SEARCH). To add a question, add it to `MovieFinder.questions`. With 8 tabs (Music shown) the top bar uses smaller spacing to leave room for the clock.
 
 ## 8. Moving to a new machine
 

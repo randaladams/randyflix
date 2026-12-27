@@ -18,7 +18,7 @@ import com.randyflix.R
 /** The places in the top bar, left to right. */
 enum class Tab(val label: String, private val section: String? = null) {
     HOME("Home"), MOVIES("Movies", "movies"), SHOWS("TV Shows", "tv"), MUSIC("Music", "music"),
-    LIVE("Live TV", "live"), SEARCH("Search"), SETTINGS("Settings");
+    LIVE("Live TV", "live"), SEARCH("Search"), FINDER("Movie Finder", "movies"), SETTINGS("Settings");
 
     /** Hidden in Settings → Sections (Home, Search and Settings never are). */
     val shown: Boolean get() = section == null || com.randyflix.Settings.sectionShown(section)
@@ -60,13 +60,15 @@ class TopBar(
         setPadding(side, 0, side, 0)
         descendantFocusability = FOCUS_AFTER_DESCENDANTS
 
-        for (tab in Tab.values().filter { it.shown || it == current }) {
+        val shown = Tab.values().filter { it.shown || it == current }
+        val tight = shown.size > 7   // with Music too, the tabs need to be closer to leave room for the time
+        for (tab in shown) {
             val view = TextView(activity).apply {
                 text = tab.label
-                textSize = 17f
+                textSize = if (tight) 16f else 17f
                 setTextColor(ContextCompat.getColorStateList(activity, R.color.tab_text))
                 setBackgroundResource(R.drawable.tab_bg)
-                val h = Format.dp(activity, 13)
+                val h = Format.dp(activity, if (tight) 9 else 13)
                 val v = Format.dp(activity, 6)
                 setPadding(h, v, h, v)
                 isFocusable = true
@@ -96,7 +98,7 @@ class TopBar(
             }
             tabs[tab] = view
             addView(view, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginEnd = Format.dp(activity, 6) })
+                .apply { marginEnd = Format.dp(activity, if (tight) 3 else 6) })
         }
         // Left/Right stop at the ends instead of jumping into the screen below.
         val views = tabs.values.toList()
@@ -193,6 +195,7 @@ class TopBar(
             Tab.MUSIC -> Intent(context, MusicActivity::class.java)
             Tab.LIVE -> Intent(context, GuideActivity::class.java)
             Tab.SEARCH -> Intent(context, SearchActivity::class.java)
+            Tab.FINDER -> Intent(context, FinderActivity::class.java)
             Tab.SETTINGS -> Intent(context, SettingsActivity::class.java)
         }
     }

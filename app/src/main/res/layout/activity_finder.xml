@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Movie Finder: one question at a time, then the movies that fit. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/asking"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="48dp"
+        android:paddingTop="88dp"
+        android:paddingRight="36dp"
+        android:paddingBottom="24dp"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/step"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/question"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:textSize="26sp" />
+
+        <TextView
+            android:id="@+id/hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="15sp" />
+
+        <ScrollView
+            android:id="@+id/scroller"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/previous"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Back"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/any"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Doesn\'t matter"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/next"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Next"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/count"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/found"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="48dp"
+            android:layout_marginTop="84dp"
+            android:layout_marginRight="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/surprise"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Surprise me"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/change"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Change answers"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/restart"
+                style="@style/TvButton"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="Start over"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/summary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/container"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</FrameLayout>
