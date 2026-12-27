@@ -267,7 +267,7 @@ object Library {
      * (Settings). Movies with no year, genre, rating or watch date go last either way.
      */
     fun sortedMovies(sort: MovieSort = MovieSort.current, descending: Boolean = Settings.movieSortDescending): List<Movie> {
-        val genres = Settings.movieGenres
+        val genres = activeGenres()
         val list = if (genres.isEmpty()) data.movies else data.movies.filter { m -> m.genres.any { it in genres } }
         val byTitle = compareBy<Movie> { it.sortTitle }
         fun <T : Comparable<T>> by(key: (Movie) -> T?): Comparator<Movie> = Comparator<Movie> { a, b ->
@@ -288,6 +288,17 @@ object Library {
             MovieSort.RATING -> list.sortedWith(by { Playback.rating(it.id).takeIf { r -> r > 0 } })
             MovieSort.WATCHED -> list.sortedWith(by { Playback.lastActivity(it.id).takeIf { t -> t > 0 } })
         }
+    }
+
+    /**
+     * The genres the Movies grid is limited to (☰ → Show genres…). A chosen genre that no movie has any
+     * more (its .nfo was corrected) doesn't count: it would leave the grid empty, with no movie to
+     * press ☰ on to change it back.
+     */
+    fun activeGenres(): Set<String> {
+        val chosen = Settings.movieGenres
+        if (chosen.isEmpty()) return chosen
+        return chosen.filterTo(HashSet()) { g -> data.movies.any { g in it.genres } }
     }
 
     /** Every movie genre with how many movies have it, by name. */

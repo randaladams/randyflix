@@ -136,7 +136,7 @@ object Nav {
         if (sort != null) {
             labels += "Sort movies by: ${com.randyflix.data.MovieSort.currentLabel}…"
             actions += { chooseMovieSort(activity, sort) }
-            val g = Settings.movieGenres
+            val g = com.randyflix.data.Library.activeGenres()
             labels += "Show genres: " + (if (g.isEmpty()) "All" else g.sorted().joinToString(", ")) + "…"
             actions += { chooseGenres(activity, sort) }
         }
@@ -193,7 +193,7 @@ object Nav {
             Toast.makeText(activity, "Your movies have no genres in their .nfo files.", Toast.LENGTH_SHORT).show()
             return
         }
-        val chosen = Settings.movieGenres.toMutableSet()
+        val chosen = com.randyflix.data.Library.activeGenres().toMutableSet()
         val checked = BooleanArray(genres.size) { genres[it].first in chosen }
         AlertDialog.Builder(activity)
             .setTitle("Show only these genres")

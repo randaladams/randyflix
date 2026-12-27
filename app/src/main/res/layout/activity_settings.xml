@@ -109,6 +109,8 @@
                     <Button android:id="@+id/refresh" style="@style/StackButton" android:text="Refresh library (changes only)" />
                     <Button android:id="@+id/full" style="@style/StackButton" android:text="Full rescan" />
                     <Button android:id="@+id/clear_images" style="@style/StackButton" android:text="Clear artwork cache" />
+                    <Button android:id="@+id/reset_lists" style="@style/StackButton" android:text="Reset lists" />
+                    <TextView style="@style/SectionHint" android:text="Reset lists: if movies seem to be missing, this shows every genre again, sorted A to Z. It also turns Names back on in Search and starts Live TV on every channel. Watched marks, ratings, bookmarks and favorites are kept." />
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/sec_live" style="@style/SettingsSection">

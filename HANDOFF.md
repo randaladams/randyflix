@@ -194,6 +194,8 @@ com/randyflix/
 
 22. **Movie Finder** (2026-12-27; **not tried on a device yet**): top-bar tab `Tab.FINDER` between Search and Settings, hidden with the Movies section. Movies only, five questions (genre, length, era, IMDb rating, seen before); Randy left out who's watching and cast. `data/MovieFinder.kt` holds the questions and the matching: choices are counted against the *earlier* answers only, and picked choices that no longer fit anything are dropped when a question is shown again, so the results are never empty. `FinderActivity` shows one question at a time in `activity_finder.xml`, results in a `GridFragment` (MODE_SEARCH). To add a question, add it to `MovieFinder.questions`. Genres go through `MovieFinder.GENRES` (known names only, synonyms merged), because some .nfo files have tags in their genre fields ("1968", "NBC"); each movie has its .nfo's and IMDb's genres together (TMDB has no Sport or Biography). The Movies grid's ☰ → Show genres… still lists everything as it is in the files, which is how to find those movies. With 8 tabs (Music shown) the top bar uses smaller spacing to leave room for the clock.
 
+23. **Empty Movies grid fixed, Reset lists** (2026-12-27; **not tried on a device yet**): the genre filter was kept by name, so when the last movie with a chosen genre got new genres (Look up on TMDB), Movies was empty with no tile to press ☰ on. `Library.activeGenres` ignores chosen genres no movie has; use it, not `Settings.movieGenres`, when filtering or showing the filter. Settings → Library → Reset lists (`Settings.resetLists`) clears the genre filter, sort, Names and Live TV category.
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:

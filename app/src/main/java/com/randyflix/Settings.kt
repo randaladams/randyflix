@@ -144,6 +144,12 @@ object Settings {
         get() = prefs.getStringSet("movie_genres", null)?.toSet() ?: emptySet()
         set(v) = prefs.edit().putStringSet("movie_genres", v).apply()
 
+    /** Settings → Library → Reset lists: back to showing everything, in the usual order. */
+    fun resetLists() = prefs.edit()
+        .remove("movie_genres").remove("movie_sort").remove("movie_sort_desc")
+        .remove("search_people").remove("live_list")
+        .apply()
+
     var autoPlayNext: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(v) = prefs.edit().putBoolean("autoplay", v).apply()

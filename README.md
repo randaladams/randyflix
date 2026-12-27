@@ -266,7 +266,8 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
   on movie tiles and on the movie and show pages.
 - **Movies grid order:** title, year, genre, your rating or date watched, each ascending or
   descending (☰ → Sort movies by…); remembered. **☰ → Show genres…** ticks which genres to show
-  (or All genres).
+  (or All genres). **Settings → Library → Reset lists** puts the genres and order back to normal, turns
+  Search's Names on and starts Live TV on every channel; watched marks, ratings and favorites are kept.
 - **Movie and show pages** show when they were added (and a show's newest episode).
 - **Letters down the left of the Movies grid** (Left from the first column) jump to movies starting
   with that letter, `#` for numbers: move Up/Down along them, then Select or Right to go to the movies.

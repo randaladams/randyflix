@@ -101,6 +101,10 @@ class SettingsActivity : TvActivity() {
             ImageLoader.clearCache(this)
             status.text = "Artwork cache cleared."
         }
+        findViewById<Button>(R.id.reset_lists).setOnClickListener {
+            Settings.resetLists()
+            status.text = "Lists reset: Movies shows every genre, A to Z; Search includes names; Live TV starts on every channel."
+        }
         val intro = findViewById<Button>(R.id.intro)
         fun showIntroState() {
             intro.text = if (Settings.showIntro) "Intro on startup: On" else "Intro on startup: Off"
