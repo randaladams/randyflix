@@ -272,7 +272,7 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
 - **Letters down the left of the Movies grid** (Left from the first column) jump to movies starting
   with that letter, `#` for numbers: move Up/Down along them, then Select or Right to go to the movies.
   On the phone, tap a letter or slide along them. They show when movies are sorted by title.
-- **Search** has a **Names: On/Off** button above the field (Up from the field): Off searches
+- **Search** has a **Names: On/Off** button above the field. It's highlighted first; Down goes to the field: Off searches
   titles and music only.
 
 

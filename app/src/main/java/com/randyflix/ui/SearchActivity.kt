@@ -33,10 +33,10 @@ class SearchActivity : TvActivity() {
         val bar = Screen.topBar(this, Tab.SEARCH, isTabRoot = person == null)
 
         val query = findViewById<EditText>(R.id.query)
-        bar.downTo(query)
         noResults(true)
         val note = findViewById<android.widget.TextView>(R.id.search_note)
         val names = findViewById<android.widget.Button>(R.id.names_toggle)
+        bar.downTo(names)   // choose Names on or off first; Down again is the field
         fun showNames() {
             names.text = if (Settings.searchPeople) "Names: On" else "Names: Off"
             note.text = if (Settings.searchPeople) "Searches titles, people (cast, directors, writers) and music."
@@ -76,8 +76,9 @@ class SearchActivity : TvActivity() {
                 true
             } else false
         }
+        // The switch comes first, not the field (landing on the field opens the keyboard).
+        names.requestFocus()
         if (person != null) {
-            names.requestFocus()   // not the field: that would open the keyboard
             query.setText(person)
             note.text = "Searching…"
             searchJob = lifecycleScope.launch {
@@ -91,7 +92,7 @@ class SearchActivity : TvActivity() {
                 }
                 if (results.isNotEmpty()) grid.view?.requestFocus()
             }
-        } else query.requestFocus()
+        }
     }
 
     /** ☰ on a result: IMDb info. */
