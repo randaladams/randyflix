@@ -282,8 +282,8 @@ time you have, from what era, how good it has to be (IMDb rating) and whether yo
 For mood and era, pick as many as you like, then **Next**. **Doesn't matter** skips a question, and Back
 goes to the one before. The number on each choice is how many movies it would leave; choices that
 would leave none are dimmed. At the end you get the movies that fit, best rated first, with
-**Surprise me** (opens one at random), **Change answers** and **Start over**. A movie whose length, year or
-rating isn't known is left out when you answer that question.
+**Surprise me** (opens one at random), **Change answers** and **Start over**. Genres come from
+both your files and IMDb. A movie whose length, year or rating isn't known is left out when you answer that question.
 
 ## Pluto TV on demand
 

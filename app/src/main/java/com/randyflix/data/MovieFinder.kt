@@ -6,7 +6,7 @@ package com.randyflix.data
  * nothing can be shown as unavailable and the list at the end is never empty.
  */
 class MovieFinder private constructor(private val all: List<Facts>) {
-    /** What the questions need to know about a movie. IMDb's data fills in what the .nfo lacks. */
+    /** What the questions need to know about a movie. IMDb's data adds genres and fills in what the .nfo lacks. */
     class Facts(
         val movie: Movie, val genres: Set<String>, val runtime: Int?, val year: Int?, val rating: Double?, val seen: Boolean,
     )
@@ -73,7 +73,7 @@ class MovieFinder private constructor(private val all: List<Facts>) {
             val imdb = Imdb.movie(m)
             Facts(
                 movie = m,
-                genres = realGenres(m.genres).ifEmpty { realGenres(imdb?.genres ?: emptyList()) },
+                genres = realGenres(m.genres + (imdb?.genres ?: emptyList())),   // TMDB has no Sport or Biography
                 runtime = (m.runtime ?: imdb?.runtime)?.takeIf { it > 0 },
                 year = m.year ?: imdb?.year,
                 rating = (imdb?.rating ?: m.rating)?.takeIf { it > 0 },
