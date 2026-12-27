@@ -73,7 +73,7 @@ class MovieFinder private constructor(private val all: List<Facts>) {
             val imdb = Imdb.movie(m)
             Facts(
                 movie = m,
-                genres = m.genres.ifEmpty { imdb?.genres ?: emptyList() }.map { oneName(it.trim()) }.filter { it.isNotEmpty() }.toSet(),
+                genres = realGenres(m.genres).ifEmpty { realGenres(imdb?.genres ?: emptyList()) },
                 runtime = (m.runtime ?: imdb?.runtime)?.takeIf { it > 0 },
                 year = m.year ?: imdb?.year,
                 rating = (imdb?.rating ?: m.rating)?.takeIf { it > 0 },
@@ -81,7 +81,22 @@ class MovieFinder private constructor(private val all: List<Facts>) {
             )
         })
 
-        /** IMDb and TMDB call the same genre by different names. */
-        private fun oneName(genre: String) = if (genre.equals("Sci-Fi", ignoreCase = true)) "Science Fiction" else genre
+        /**
+         * TMDB's and IMDb's genres, under one name each. Left out: "TV Movie" and "Short" (kinds of
+         * movie, not moods) and anything else a .nfo has in its genre fields (tags like "NBC" or "1968").
+         */
+        private val GENRES: Map<String, String> = listOf(
+            "Action", "Adventure", "Animation", "Biography", "Comedy", "Crime", "Documentary", "Drama", "Family",
+            "Fantasy", "Film-Noir", "History", "Horror", "Music", "Mystery", "Romance", "Science Fiction", "Sport",
+            "Thriller", "War", "Western",
+        ).associateBy { it.lowercase() } + mapOf(
+            "sci-fi" to "Science Fiction", "scifi" to "Science Fiction", "sci fi" to "Science Fiction",
+            "science-fiction" to "Science Fiction", "musical" to "Music", "sports" to "Sport",
+            "biopic" to "Biography", "film noir" to "Film-Noir", "suspense" to "Thriller",
+            "kids" to "Family", "children" to "Family",
+        )
+
+        private fun realGenres(names: List<String>): Set<String> =
+            names.mapNotNull { GENRES[it.trim().lowercase()] }.toSet()
     }
 }
