@@ -174,6 +174,18 @@ object Library {
         return out.toList()
     }
 
+    /** Movies, then shows, that [name] acted in, directed or wrote, newest first. The whole name must match. */
+    fun withPerson(name: String): List<Any> {
+        val q = "|" + normalize(name.trim()) + "|"
+        if (q.length <= 2) return emptyList()
+        val people = peopleIndex()
+        fun has(id: String) = "|${people[id]}|".contains(q)
+        val out = ArrayList<Any>()
+        if (Settings.sectionShown("movies")) out.addAll(data.movies.filter { has(it.id) }.sortedByDescending { it.year ?: 0 })
+        if (Settings.sectionShown("tv")) out.addAll(data.shows.filter { has(it.id) }.sortedByDescending { it.year ?: 0 })
+        return out
+    }
+
     /** id -> everyone in it (lower case, accents removed), rebuilt when the library or IMDb data changes. */
     @Volatile private var peopleCache: Pair<Pair<Int, Int>, Map<String, String>>? = null
 

@@ -28,7 +28,9 @@ class SearchActivity : TvActivity() {
         }
 
         Screen.background(this)
-        val bar = Screen.topBar(this, Tab.SEARCH)
+        // Opened from a name on the IMDb page: Back then returns to that page.
+        val person = intent.getStringExtra(EXTRA_PERSON)
+        val bar = Screen.topBar(this, Tab.SEARCH, isTabRoot = person == null)
 
         val query = findViewById<EditText>(R.id.query)
         bar.downTo(query)
@@ -74,7 +76,22 @@ class SearchActivity : TvActivity() {
                 true
             } else false
         }
-        query.requestFocus()
+        if (person != null) {
+            names.requestFocus()   // not the field: that would open the keyboard
+            query.setText(person)
+            note.text = "Searching…"
+            searchJob = lifecycleScope.launch {
+                val results = withContext(Dispatchers.Default) { Library.withPerson(person) }
+                grid.setItems(results)
+                noResults(results.isEmpty())
+                note.text = when (results.size) {
+                    0 -> "Nothing found with $person."
+                    1 -> "1 title with $person."
+                    else -> "${results.size} titles with $person."
+                }
+                if (results.isNotEmpty()) grid.view?.requestFocus()
+            }
+        } else query.requestFocus()
     }
 
     /** ☰ on a result: IMDb info. */
@@ -91,5 +108,13 @@ class SearchActivity : TvActivity() {
         val root = grid.view as? ViewGroup ?: return
         root.descendantFocusability = if (empty) ViewGroup.FOCUS_BLOCK_DESCENDANTS else ViewGroup.FOCUS_AFTER_DESCENDANTS
         root.findViewById<View>(androidx.leanback.R.id.grid_frame)?.isFocusable = !empty
+    }
+
+    companion object {
+        private const val EXTRA_PERSON = "person"
+
+        /** Everything in the library with this actor, director or writer. */
+        fun personIntent(context: android.content.Context, name: String) =
+            android.content.Intent(context, SearchActivity::class.java).putExtra(EXTRA_PERSON, name)
     }
 }

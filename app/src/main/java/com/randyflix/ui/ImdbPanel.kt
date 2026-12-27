@@ -6,9 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -18,12 +15,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.randyflix.Device
+import com.randyflix.R
 import com.randyflix.data.ContinueItem
 import com.randyflix.data.EpisodeRef
 import com.randyflix.data.Imdb
@@ -54,7 +53,8 @@ object ImdbPanel {
 
     /**
      * Fills the whole screen: poster and QR code on the left, everything else to the right of them,
-     * the cast in two columns. If it still doesn't fit, Up/Down scroll it. Back or Select closes it.
+     * the cast in two columns. If it still doesn't fit, Up/Down scroll it. Select on a name
+     * searches for that person; Back closes the page.
      */
     private fun show(
         activity: Activity, title: String, year: Int?, info: Imdb.Info?, episode: String?, poster: String?, plot: String?,
@@ -70,7 +70,33 @@ object ImdbPanel {
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
+        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        var firstName: View? = null
+        /** A name that opens Search with everything that person is in. Back returns to this page. */
+        fun nameView(name: String): TextView = textView(name, 14f).apply {
+            setTextColor(ContextCompat.getColorStateList(activity, R.color.btn_text))
+            setBackgroundResource(R.drawable.tab_bg)
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            isFocusable = true
+            defaultFocusHighlightOff(this)
+            setOnClickListener {
+                activity.startActivity(SearchActivity.personIntent(activity, name))
+                // The player starts again on return; it shouldn't play behind this page.
+                if (activity is PlayerActivity) dialog.dismiss()
+            }
+            if (firstName == null) firstName = this
+        }
+        /** "Directed by" and the names, three to a line. */
+        fun credits(label: String, names: List<String>, top: Int) = names.chunked(3).forEachIndexed { i, part ->
+            text.addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(if (i == 0) top else 1), 0, 0)
+                addView(textView(if (i == 0) label else "", 14f, color = dim), LinearLayout.LayoutParams(dp(82), wrap))
+                part.forEach { addView(nameView(it)) }
+            })
+        }
         fun line(s: String, size: Float = 15f, bold: Boolean = false, top: Int = 5, color: Int = body): TextView =
             textView(s, size, bold, color).also {
                 it.setPadding(0, dp(top), 0, 0)
@@ -98,21 +124,25 @@ object ImdbPanel {
             line("Not matched on IMDb yet.", 16f, top = 14)
             line("The Pi's weekly IMDb update adds titles it can match by the IMDb ID in the .nfo or the folder's name and year. Scan the code to search IMDb for it now.", 14f)
         } else {
-            if (info.directors.isNotEmpty()) line("Directed by " + info.directors.joinToString(", "), top = 8)
-            if (info.writers.isNotEmpty()) line("Written by " + info.writers.joinToString(", "), top = 3)
+            credits("Directed by", info.directors, 8)
+            credits("Written by", info.writers, 2)
             if (info.cast.isNotEmpty()) {
-                line("Cast", 16f, bold = true, top = 10, color = Color.WHITE)
+                line("Cast", 16f, bold = true, top = 8, color = Color.WHITE)
+                line("Select any name to see what else they're in.", 12f, top = 0, color = dim)
                 // Two columns, read down the first and then the second.
                 val rows = (info.cast.size + 1) / 2
                 val columns = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
                 info.cast.chunked(rows).forEach { part ->
                     val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
                     for ((name, role) in part) {
-                        val s = SpannableStringBuilder(name).apply {
-                            setSpan(ForegroundColorSpan(Color.WHITE), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            if (role.isNotBlank()) append("  —  $role")
-                        }
-                        column.addView(textView(s, 14f).apply { setPadding(0, dp(3), dp(20), 0) })
+                        column.addView(LinearLayout(activity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(0, dp(2), dp(12), 0)
+                            addView(nameView(name))
+                            addView(textView(role, 13f, color = dim).apply { setPadding(dp(4), 0, 0, 0) },
+                                LinearLayout.LayoutParams(0, wrap, 1f))
+                        })
                     }
                     columns.addView(column, LinearLayout.LayoutParams(0, wrap, 1f))
                 }
@@ -142,10 +172,10 @@ object ImdbPanel {
             })
         }
 
-        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val scroll = ScrollView(activity).apply {
-            isFocusable = true
-            isFocusableInTouchMode = true
+            // The highlight is on the names; with none, the page itself has it, so Up/Down still scroll.
+            isFocusable = firstName == null
+            isFocusableInTouchMode = firstName == null
             defaultFocusHighlightOff(this)
             addView(text, ViewGroup.LayoutParams(match, wrap))
             setOnKeyListener { _, key, event ->
@@ -175,7 +205,7 @@ object ImdbPanel {
             w.setLayout(match, match)
             if (Device.isPhone) WindowCompat.getInsetsController(w, w.decorView).hide(WindowInsetsCompat.Type.systemBars())
         }
-        scroll.requestFocus()
+        (firstName ?: scroll).requestFocus()
     }
 
     /** Newer Android tints a focused view; the page isn't something to highlight. */

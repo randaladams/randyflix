@@ -188,6 +188,8 @@ com/randyflix/
 
 20. **Last grid row, Search, IMDb page, letters** (2026-12-27; **not tried on a device yet**): (a) `GridFragment.onGridKey`: Down with no tile straight below (partly filled last row) goes to the last tile; Leanback itself stays put. All poster and channel grids. (b) Search: the Names switch sits above the field. (c) `ImdbPanel` is a full-screen `Dialog`: poster + QR left, text in a focusable ScrollView right, plot from the library, cast in two columns; Back or Select closes. (d) `LetterBar`, Movies only and only in title order: built from `sortTitle`, so "The Matrix" is under M. Like `TopBar`, it hides itself from focus searches unless it has the highlight; `onGridKey` sends Left from the first column to it. `jumpTo` calls `TouchGrid.reset` first so the phone lands on the right row.
 
+21. **Names on the IMDb page are links** (2026-12-27; **not tried on a device yet**): each director, writer and actor opens `SearchActivity.personIntent`, which uses `Library.withPerson` (whole-name match on cast, directors and writers; ignores the Names switch and titles). The dialog stays open underneath so Back returns to it, except over the player, which restarts playback when it returns.
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
