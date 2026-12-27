@@ -1,18 +1,29 @@
 package com.randyflix.ui
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.randyflix.Device
 import com.randyflix.data.ContinueItem
 import com.randyflix.data.EpisodeRef
 import com.randyflix.data.Imdb
@@ -30,38 +41,50 @@ object ImdbPanel {
     /** For a movie, show, episode or Continue Watching tile. Returns false for anything else. */
     fun showFor(activity: Activity, item: Any?): Boolean {
         when (item) {
-            is Movie -> show(activity, item.title, item.year, Imdb.movie(item), null)
-            is Show -> show(activity, item.title, item.year, Imdb.show(item), null)
+            is Movie -> show(activity, item.title, item.year, Imdb.movie(item), null, item.poster, item.plot)
+            is Show -> show(activity, item.title, item.year, Imdb.show(item), null, item.poster, item.plot)
             is EpisodeRef -> show(activity, item.show.title, item.show.year, Imdb.show(item.show),
-                "${Format.episodeCode(item.episode.season, item.episode.episode)} · ${item.episode.title}")
+                "${Format.episodeCode(item.episode.season, item.episode.episode)} · ${item.episode.title}",
+                item.show.poster, item.episode.plot ?: item.show.plot)
             is ContinueItem -> return showFor(activity, item.target)
             else -> return false
         }
         return true
     }
 
-    private fun show(activity: Activity, title: String, year: Int?, info: Imdb.Info?, episode: String?) {
+    /**
+     * Fills the whole screen: poster and QR code on the left, everything else to the right of them,
+     * the cast in two columns. If it still doesn't fit, Up/Down scroll it. Back or Select closes it.
+     */
+    private fun show(
+        activity: Activity, title: String, year: Int?, info: Imdb.Info?, episode: String?, poster: String?, plot: String?,
+    ) {
         val dp = { v: Int -> Format.dp(activity, v) }
-        val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        fun line(s: String, size: Float = 15f, bold: Boolean = false, top: Int = 6, color: Int = Color.rgb(0xDD, 0xDD, 0xE2)) {
-            text.addView(TextView(activity).apply {
-                this.text = s
-                textSize = size
-                setTextColor(color)
-                if (bold) setTypeface(typeface, Typeface.BOLD)
-                setPadding(0, dp(top), 0, 0)
-            })
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val body = Color.rgb(0xDD, 0xDD, 0xE2)
+        val dim = Color.rgb(0xBB, 0xC2, 0xCC)
+        fun textView(s: CharSequence, size: Float, bold: Boolean = false, color: Int = body) = TextView(activity).apply {
+            text = s
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
         }
+        val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        fun line(s: String, size: Float = 15f, bold: Boolean = false, top: Int = 5, color: Int = body): TextView =
+            textView(s, size, bold, color).also {
+                it.setPadding(0, dp(top), 0, 0)
+                text.addView(it)
+            }
+
         val heading = (info?.title ?: title) + ((info?.year ?: year)?.let { " ($it)" } ?: "")
-        line(heading, 22f, bold = true, top = 0, color = Color.WHITE)
-        episode?.let { line(it, 15f, top = 2) }
-        if (info == null) {
-            line("Not matched on IMDb yet.", 16f, top = 14)
-            line("The Pi's weekly IMDb update adds titles it can match by the IMDb ID in the .nfo or the folder's name and year. Scan the code to search IMDb for it now.", 14f)
-        } else {
+        line(heading, 26f, bold = true, top = 0, color = Color.WHITE)
+        episode?.let { line(it, 16f, top = 2) }
+        if (info != null) {
             val nf = NumberFormat.getIntegerInstance()
             info.rating?.let { r ->
-                line("★ %.1f / 10".format(r) + (info.votes?.let { "   ·   ${nf.format(it)} votes on IMDb" } ?: ""), 18f, top = 12, color = Color.rgb(0xF5, 0xC5, 0x18))
+                line("★ %.1f / 10".format(r) + (info.votes?.let { "   ·   ${nf.format(it)} votes on IMDb" } ?: ""),
+                    18f, color = Color.rgb(0xF5, 0xC5, 0x18))
             }
             val facts = listOfNotNull(
                 typeLabel(info.type),
@@ -69,47 +92,95 @@ object ImdbPanel {
                 info.runtime?.let { if (it >= 60) "${it / 60} hr ${it % 60} min" else "$it min" },
             )
             if (facts.isNotEmpty()) line(facts.joinToString("   ·   "))
-            if (info.directors.isNotEmpty()) line("Directed by " + info.directors.joinToString(", "), top = 12)
-            if (info.writers.isNotEmpty()) line("Written by " + info.writers.joinToString(", "))
+        }
+        plot?.takeIf { it.isNotBlank() }?.let { line(it.trim(), 14f, top = 8) }
+        if (info == null) {
+            line("Not matched on IMDb yet.", 16f, top = 14)
+            line("The Pi's weekly IMDb update adds titles it can match by the IMDb ID in the .nfo or the folder's name and year. Scan the code to search IMDb for it now.", 14f)
+        } else {
+            if (info.directors.isNotEmpty()) line("Directed by " + info.directors.joinToString(", "), top = 8)
+            if (info.writers.isNotEmpty()) line("Written by " + info.writers.joinToString(", "), top = 3)
             if (info.cast.isNotEmpty()) {
-                line("Cast", 15f, bold = true, top = 12, color = Color.WHITE)
-                for ((name, role) in info.cast) line(if (role.isBlank()) name else "$name  —  $role", 14f, top = 2)
+                line("Cast", 16f, bold = true, top = 10, color = Color.WHITE)
+                // Two columns, read down the first and then the second.
+                val rows = (info.cast.size + 1) / 2
+                val columns = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                info.cast.chunked(rows).forEach { part ->
+                    val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                    for ((name, role) in part) {
+                        val s = SpannableStringBuilder(name).apply {
+                            setSpan(ForegroundColorSpan(Color.WHITE), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            if (role.isNotBlank()) append("  —  $role")
+                        }
+                        column.addView(textView(s, 14f).apply { setPadding(0, dp(3), dp(20), 0) })
+                    }
+                    columns.addView(column, LinearLayout.LayoutParams(0, wrap, 1f))
+                }
+                text.addView(columns, LinearLayout.LayoutParams(match, wrap))
             }
         }
 
         val link = info?.url
             ?: "https://www.imdb.com/find/?q=" + URLEncoder.encode(title + (year?.let { " $it" } ?: ""), "UTF-8")
-        val qrSize = dp(200)
-        val qr = LinearLayout(activity).apply {
+        val qrSize = dp(130)
+        val left = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            if (!poster.isNullOrEmpty()) {
+                val image = ImageView(activity).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+                addView(image, LinearLayout.LayoutParams(dp(180), dp(270)).apply { bottomMargin = dp(12) })
+                ImageLoader.load(image, poster, dp(180))
+            }
             addView(ImageView(activity).apply {
                 setImageBitmap(qrCode(link, qrSize))
                 setBackgroundColor(Color.WHITE)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-            }, LinearLayout.LayoutParams(qrSize + dp(16), qrSize + dp(16)))
-            addView(TextView(activity).apply {
-                this.text = if (info != null) "Scan with your phone\nfor the IMDb page" else "Scan with your phone\nto search IMDb"
-                textSize = 13f
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+            }, LinearLayout.LayoutParams(qrSize + dp(14), qrSize + dp(14)))
+            addView(textView(if (info != null) "Scan with your phone\nfor the IMDb page" else "Scan with your phone\nto search IMDb", 12f, color = dim).apply {
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(0xBB, 0xC2, 0xCC))
-                setPadding(0, dp(8), 0, 0)
+                setPadding(0, dp(5), 0, 0)
             })
         }
 
-        val root = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(28), dp(24), dp(28), dp(8))
-            addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(qr, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginStart = dp(28) })
+        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val scroll = ScrollView(activity).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            defaultFocusHighlightOff(this)
+            addView(text, ViewGroup.LayoutParams(match, wrap))
+            setOnKeyListener { _, key, event ->
+                val select = key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER
+                if (select && event.action == KeyEvent.ACTION_UP && !event.isCanceled) dialog.dismiss()
+                select
+            }
         }
-        val dialog = AlertDialog.Builder(activity)
-            .setView(root)
-            .setPositiveButton("Close", null)
-            .create()
+        val page = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(40), dp(26), dp(32), dp(22))
+            addView(left, LinearLayout.LayoutParams(dp(180), wrap))
+            addView(scroll, LinearLayout.LayoutParams(0, match, 1f).apply { marginStart = dp(30) })
+        }
+        val close = textView(if (Device.isPhone) "✕" else "Back to close", if (Device.isPhone) 24f else 12f, color = dim).apply {
+            setPadding(dp(16), dp(10), dp(24), dp(16))
+            if (Device.isPhone) setOnClickListener { dialog.dismiss() }
+            isFocusable = false
+        }
+        dialog.setContentView(FrameLayout(activity).apply {
+            setBackgroundColor(Color.rgb(0x10, 0x13, 0x18))
+            addView(page, FrameLayout.LayoutParams(match, match))
+            addView(close, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END))
+        })
         dialog.show()
-        dialog.window?.setLayout(dp(860), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.window?.let { w ->
+            w.setLayout(match, match)
+            if (Device.isPhone) WindowCompat.getInsetsController(w, w.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        }
+        scroll.requestFocus()
+    }
+
+    /** Newer Android tints a focused view; the page isn't something to highlight. */
+    private fun defaultFocusHighlightOff(v: View) {
+        if (Build.VERSION.SDK_INT >= 26) v.defaultFocusHighlightEnabled = false
     }
 
     private fun typeLabel(t: String?) = when (t) {

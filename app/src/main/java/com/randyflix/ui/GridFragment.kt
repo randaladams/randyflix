@@ -20,19 +20,22 @@ import com.randyflix.R
 import com.randyflix.data.Channel
 import com.randyflix.data.Library
 import com.randyflix.data.LiveTv
+import com.randyflix.data.Movie
 
 /** A poster grid: all movies, all shows, a collection, or search results. */
 class GridFragment : VerticalGridSupportFragment() {
     private val items = ArrayObjectAdapter(CardPresenter())
     private var selected: Any? = null
     private var grid: VerticalGridView? = null
+    private var letters: LetterBar? = null
+    private var columns = 6
 
     /** The ☰ button: favorites menu on a channel tile. Returns true if handled. */
     fun onMenuKey(): Boolean {
         val ch = selected as? Channel ?: return Nav.itemMenu(   // movies and shows
             requireActivity(), selected,
             changed = { if (isMovieGrid()) reload() else items.notifyArrayItemRangeChanged(0, items.size()) },
-            deleted = { selected?.let { gone -> items.remove(gone) } },   // off the grid
+            deleted = { selected?.let { gone -> items.remove(gone); updateLetters() } },   // off the grid
             sort = if (isMovieGrid()) ({
                 reload()
                 val g = com.randyflix.Settings.movieGenres
@@ -54,9 +57,11 @@ class GridFragment : VerticalGridSupportFragment() {
                 super.initializeGridViewHolder(vh)
                 grid = vh.gridView
                 TouchGrid.attach(vh.gridView, lockSideways = true)
+                vh.gridView.setOnKeyInterceptListener { event -> onGridKey(vh.gridView, event) }
             }
         }
-        presenter.numberOfColumns = if (mode == MODE_CHANNELS) 3 else 6
+        columns = if (mode == MODE_CHANNELS) 3 else 6
+        presenter.numberOfColumns = columns
         gridPresenter = presenter
         adapter = items
         onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ -> Nav.open(requireActivity(), item) }
@@ -66,6 +71,64 @@ class GridFragment : VerticalGridSupportFragment() {
             mode == MODE_MOVIES -> setItems(Library.sortedMovies())
             mode == MODE_SHOWS -> setItems(Library.data.shows.sortedBy { it.sortTitle })
             mode.startsWith(MODE_COLLECTION) -> setItems(Library.collection(mode.removePrefix(MODE_COLLECTION)))
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        if (!isMovieGrid()) return
+        val root = view as? ViewGroup ?: return
+        val ctx = view.context
+        letters = LetterBar(ctx, jump = ::jumpTo, enterGrid = { grid?.requestFocus() }).also {
+            root.addView(it, android.widget.FrameLayout.LayoutParams(
+                Format.dp(ctx, LetterBar.WIDTH_DP), ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.START,
+            ).apply {
+                marginStart = Format.dp(ctx, 14)
+                topMargin = Format.dp(ctx, TopBar.HEIGHT_DP + 6)
+                bottomMargin = Format.dp(ctx, 10)
+            })
+        }
+        updateLetters()
+    }
+
+    override fun onDestroyView() {
+        letters = null
+        super.onDestroyView()
+    }
+
+    /** The alphabet, when the movies are in title order (in any other order letters mean nothing). */
+    private fun updateLetters() {
+        val byTitle = com.randyflix.data.MovieSort.current == com.randyflix.data.MovieSort.TITLE
+        letters?.show(if (byTitle) items.unmodifiableList<Any>().map { (it as? Movie)?.sortTitle ?: "" } else null)
+    }
+
+    private fun jumpTo(position: Int) {
+        val g = grid ?: return
+        if (position !in 0 until items.size()) return
+        TouchGrid.reset(g)
+        g.selectedPosition = position
+    }
+
+    /**
+     * Down with nothing straight below, in a last row that isn't full: Leanback stays put, so the rest
+     * of the last row could only be reached from further left. Go to its last tile instead.
+     * Left from the first column goes to the alphabet.
+     */
+    private fun onGridKey(g: VerticalGridView, event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return false
+        val at = g.selectedPosition
+        val last = items.size() - 1
+        if (at !in 0..last) return false
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (at + columns <= last || at / columns == last / columns) return false
+                g.setSelectedPositionSmooth(last)
+                g.playSoundEffect(android.view.SoundEffectConstants.NAVIGATION_DOWN)
+                true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT ->
+                at % columns == 0 && letters?.focusLetter((items.get(at) as? Movie)?.sortTitle) == true
+            else -> false
         }
     }
 
@@ -101,6 +164,7 @@ class GridFragment : VerticalGridSupportFragment() {
         TouchGrid.reset(grid)   // a new order starts from Leanback's own position
         items.clear()
         items.addAll(0, list)
+        updateLetters()
     }
 
     companion object {

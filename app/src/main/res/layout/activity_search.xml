@@ -4,30 +4,12 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <!-- Above the field: the Names switch (also search cast, directors and writers). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="48dp"
-        android:layout_marginTop="92dp"
-        android:layout_marginRight="48dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <EditText
-            android:id="@+id/query"
-            style="@style/Field"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:hint="Search titles, people and music"
-            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" />
-    </LinearLayout>
-
-    <!-- Down from the field: the Names switch (also search cast, directors and writers). -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="48dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="84dp"
         android:layout_marginRight="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -47,6 +29,24 @@
             android:layout_weight="1"
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="48dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginRight="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/query"
+            style="@style/Field"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:hint="Search titles, people and music"
+            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" />
     </LinearLayout>
 
     <FrameLayout

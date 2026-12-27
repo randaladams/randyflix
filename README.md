@@ -224,7 +224,7 @@ music files. Formats: mp3, m4a/aac, flac, ogg/opus, wav (and wma/alac where the 
 ## IMDb info
 
 ☰ on a movie or show (home tiles, Movies/TV Shows grids, search results, the movie and show pages,
-Continue Watching, and the player's ☰ panel) shows **IMDb info**: rating and votes, type, genres,
+Continue Watching, and the player's ☰ panel) shows **IMDb info** on a full screen: the poster, plot, rating and votes, type, genres,
 runtime, director, writers and cast, with a QR code to the IMDb page to open on a phone. It comes
 from `_randyflix/imdb.json`, made weekly on the Pi by `pi/imdb_update.py` from IMDb's free
 non-commercial datasets (personal use): titles are matched by the IMDb ID in the .nfo, otherwise
@@ -267,7 +267,10 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
   descending (☰ → Sort movies by…); remembered. **☰ → Show genres…** ticks which genres to show
   (or All genres).
 - **Movie and show pages** show when they were added (and a show's newest episode).
-- **Search** has a **Names: On/Off** button under the field (Down from the field): Off searches
+- **Letters down the left of the Movies grid** (Left from the first column) jump to movies starting
+  with that letter, `#` for numbers: move Up/Down along them, then Select or Right to go to the movies.
+  On the phone, tap a letter or slide along them. They show when movies are sorted by title.
+- **Search** has a **Names: On/Off** button above the field (Up from the field): Off searches
   titles and music only.
 
 

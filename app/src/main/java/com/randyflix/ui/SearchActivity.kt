@@ -45,9 +45,9 @@ class SearchActivity : TvActivity() {
             Settings.searchPeople = !Settings.searchPeople
             showNames()
         }
-        // Down from the field goes to the switch, Up from the switch back to the field.
-        findViewById<EditText>(R.id.query).nextFocusDownId = R.id.names_toggle
-        names.nextFocusUpId = R.id.query
+        // The switch is above the field: Up from the field goes to it, Down from it back to the field.
+        query.nextFocusUpId = R.id.names_toggle
+        names.nextFocusDownId = R.id.query
         // Landing on the field opens the keyboard (no need to press Select first).
         query.setOnFocusChangeListener { v, has ->
             if (has) v.postDelayed({
