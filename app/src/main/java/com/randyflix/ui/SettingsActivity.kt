@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.randyflix.R
 import com.randyflix.Settings
+import com.randyflix.Updates
 import com.randyflix.data.Library
 import com.randyflix.data.LiveTv
 import com.randyflix.data.Backgrounds
@@ -201,6 +202,7 @@ class SettingsActivity : TvActivity() {
         Screen.noFocusOnScrollers(this)
         setUpSectionSwitches()
         setUpDeleting()
+        setUpUpdates()
         setUpSections(first = if (Settings.isConfigured) R.id.nav_about else R.id.nav_connection)
 
         // A text field uses Left/Right to move its cursor, so Left could take many presses to
@@ -212,6 +214,58 @@ class SettingsActivity : TvActivity() {
                     if (event.action == android.view.KeyEvent.ACTION_DOWN) findViewById<View>(R.id.nav_connection).requestFocus()
                     true
                 } else false
+            }
+        }
+    }
+
+    /** About → Check for updates: look, ask, download, then Android's installer asks once more. */
+    private fun setUpUpdates() {
+        val button = findViewById<Button>(R.id.update)
+        var busy = false
+        /** Runs one step at a time and shows what went wrong, if anything. */
+        fun run(step: suspend () -> Unit) {
+            if (busy) return
+            busy = true
+            lifecycleScope.launch {
+                try {
+                    step()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    status.text = "Couldn't update: " +
+                        if (e is java.net.UnknownHostException) "no internet connection." else e.message ?: e.javaClass.simpleName
+                } finally {
+                    busy = false
+                    button.text = "Check for updates"
+                }
+            }
+        }
+        fun getUpdate(release: Updates.Release) = run {
+            val apk = Updates.download(this, release) { button.text = "Downloading… $it%" }
+            status.text = "Version ${release.version} is downloaded. Choose Install (or Update) on the next screen."
+            Updates.install(this, apk)
+        }
+        button.setOnClickListener {
+            run {
+                button.text = "Checking…"
+                val release = Updates.latest()
+                val installed = Updates.installedBuild(this)
+                if (release.build <= installed) {
+                    status.text = "You have the newest version (0.1.$installed)."
+                } else if (!Updates.mayInstall(this)) {
+                    status.text = "Version ${release.version} is available. First allow RandyFlix to install apps, then come back and check again."
+                    if (!Updates.askToAllow(this)) status.text = "Version ${release.version} is available. First allow RandyFlix to " +
+                        "install apps: on a Firestick, Settings → My Fire TV → Developer options → Install unknown apps."
+                } else {
+                    status.text = "Version ${release.version} is available."
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Update RandyFlix?")
+                        .setMessage("Version ${release.version} is available (${release.size / 1_000_000} MB). You have 0.1.$installed.\n\n" +
+                            "Your settings and watched marks are kept. RandyFlix closes while it updates.")
+                        .setPositiveButton("Update") { _, _ -> getUpdate(release) }
+                        .setNegativeButton("Not now", null)
+                        .show()
+                }
             }
         }
     }

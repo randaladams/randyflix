@@ -9,6 +9,7 @@
         <activity android:name=".ui.MainActivity" android:screenOrientation="sensorLandscape" tools:replace="android:screenOrientation" />
         <activity android:name=".ui.GridActivity" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ui.SearchActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ui.FinderActivity" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ui.MovieActivity" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ui.ShowActivity" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ui.GuideActivity" android:screenOrientation="sensorLandscape" />

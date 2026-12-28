@@ -276,6 +276,14 @@ listing by hand, add `guide-id="<listing id>"` to its `#EXTINF` line.
   titles and music only.
 
 
+## Updating from inside the app
+
+**Settings → About → Check for updates** looks for a newer build on GitHub, downloads it, and opens
+Android's installer; choose Install (or Update). It works in the Fire TV and phone apps, each getting its
+own version. Settings and watched marks are kept. On Android 8 and later you're asked once to allow
+RandyFlix to install apps. The address is built into the app, and Android only accepts an update
+signed with RandyFlix's own key.
+
 ## Movie Finder
 
 **Movie Finder** in the top bar helps you pick a movie. It asks what you're in the mood for, how much

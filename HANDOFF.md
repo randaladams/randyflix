@@ -196,6 +196,8 @@ com/randyflix/
 
 23. **Empty Movies grid fixed, Reset lists** (2026-12-27; **not tried on a device yet**): the genre filter was kept by name, so when the last movie with a chosen genre got new genres (Look up on TMDB), Movies was empty with no tile to press ☰ on. `Library.activeGenres` ignores chosen genres no movie has; use it, not `Settings.movieGenres`, when filtering or showing the filter. Settings → Library → Reset lists (`Settings.resetLists`) clears the genre filter, sort, Names and Live TV category.
 
+24. **Check for updates** (2026-12-27; **not tried on a device yet**): Settings → About. `Updates.kt` reads the `latest` (TV) or `mobile-latest` (phone) release from GitHub's API and takes the build number from the release's **title** ("RandyFlix build 81"), so keep `build N` in the titles in `build.yml`. It compares that with versionCode, checks size and SHA-256, and opens the installer through a FileProvider (`<package>.files`, `res/xml/update_files.xml`). The repo address is hard-coded on purpose. If the repo is renamed, moved or made private, installed copies can't update themselves: ship a build with the new address first.
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
