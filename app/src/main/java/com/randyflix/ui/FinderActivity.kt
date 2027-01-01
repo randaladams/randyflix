@@ -18,15 +18,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Movie Finder tab: a few questions ([MovieFinder]), one screen each, then the movies that fit.
- * Every question can be skipped, and Back goes to the one before.
+ * Select answers and goes straight on; the default is already highlighted, so pressing Select over
+ * and over is enough. Back goes to the question before.
  */
 class FinderActivity : TvActivity() {
     private lateinit var bar: TopBar
     private lateinit var grid: GridFragment
     private lateinit var asking: View
     private lateinit var found: View
-    private lateinit var count: TextView
-    private lateinit var next: Button
     private var finder: MovieFinder? = null
     /** The question showing; questions.size = the results. */
     private var step = 0
@@ -47,16 +46,7 @@ class FinderActivity : TvActivity() {
 
         asking = findViewById(R.id.asking)
         found = findViewById(R.id.found)
-        count = findViewById(R.id.count)
-        next = findViewById(R.id.next)
-        next.setOnClickListener { show(step + 1) }
-        findViewById<View>(R.id.any).setOnClickListener {
-            finder?.answers?.get(step)?.clear()
-            show(step + 1)
-        }
-        findViewById<View>(R.id.previous).setOnClickListener { show(step - 1) }
-        findViewById<View>(R.id.surprise).setOnClickListener { results.randomOrNull()?.let { Nav.open(this, it) } }
-        findViewById<View>(R.id.change).setOnClickListener { show(0) }
+        findViewById<View>(R.id.pick).setOnClickListener { results.randomOrNull()?.let { Nav.open(this, it) } }
         findViewById<View>(R.id.restart).setOnClickListener { start(focus = true) }
         start(focus = !fromBar)
     }
@@ -78,41 +68,24 @@ class FinderActivity : TvActivity() {
 
     private fun showQuestion(f: MovieFinder, focus: Boolean) {
         val q = f.questions[step]
-        val picked = f.answers[step]
         found.visibility = View.GONE
         asking.visibility = View.VISIBLE
-        findViewById<TextView>(R.id.step).text = "Question ${step + 1} of ${f.questions.size}"
+        findViewById<TextView>(R.id.step).text =
+            if (f.isEmpty) "There are no movies in the library yet." else "Question ${step + 1} of ${f.questions.size}"
         findViewById<TextView>(R.id.question).text = q.title
-        findViewById<TextView>(R.id.hint).text =
-            if (f.isEmpty) "There are no movies in the library yet." else q.hint
-        findViewById<View>(R.id.previous).visibility = if (step > 0) View.VISIBLE else View.GONE
-        next.visibility = if (q.several) View.VISIBLE else View.GONE
-        val counts = f.counts(step)
 
-        val box = findViewById<LinearLayout>(R.id.choices)
-        box.removeAllViews()
-        val buttons = q.choices.mapIndexed { i, c -> choiceButton("${c.label}  (${counts[i]})", counts[i] > 0) }
-        fun update() {
-            buttons.forEachIndexed { i, b -> b.isActivated = i in picked }
-            next.isEnabled = picked.isNotEmpty()
-            next.isFocusable = picked.isNotEmpty()
-            next.alpha = if (picked.isNotEmpty()) 1f else 0.4f
-            val n = f.matches(step)
-            count.text = if (n == 1) "1 movie matches" else "$n movies match"
-        }
-        buttons.forEachIndexed { i, b ->
-            b.setOnClickListener {
-                if (q.several) {
-                    if (!picked.remove(i)) picked.add(i)
-                    update()
-                } else {
-                    picked.clear()
-                    picked.add(i)
+        val counts = f.counts(step)
+        val buttons = q.choices.mapIndexed { i, c ->
+            choiceButton("${c.label}  (${counts[i]})", counts[i] > 0).apply {
+                isActivated = i == f.answers[step]   // the answer given before, when coming back
+                setOnClickListener {
+                    f.answers[step] = i
                     show(step + 1)
                 }
             }
         }
-        update()
+        val box = findViewById<LinearLayout>(R.id.choices)
+        box.removeAllViews()
         buttons.chunked(PER_ROW).forEach { part ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (k in 0 until PER_ROW) {
@@ -125,10 +98,13 @@ class FinderActivity : TvActivity() {
             box.addView(row)
         }
         findViewById<View>(R.id.scroller).scrollTo(0, 0)
-        if (focus) {
-            val target = buttons.firstOrNull { it.isActivated } ?: buttons.firstOrNull { it.isEnabled }
-            (target ?: findViewById<View>(R.id.any)).requestFocus()
+        // The highlight starts on the answer given before, or else the default (the first choice).
+        val target = buttons.firstOrNull { it.isActivated && it.isEnabled } ?: buttons.firstOrNull { it.isEnabled }
+        if (target != null) {
+            target.id = View.generateViewId()
+            bar.downTo(target)   // from the top bar too, not the button nearest the tab
         }
+        if (focus && target?.requestFocus() != true) bar.focusCurrent()
     }
 
     private fun choiceButton(label: String, possible: Boolean) = Button(this, null, 0, R.style.TvButton).apply {
@@ -150,7 +126,7 @@ class FinderActivity : TvActivity() {
         found.visibility = View.VISIBLE
         val n = if (results.size == 1) "1 movie" else "${results.size} movies"
         findViewById<TextView>(R.id.summary).text = listOf(n, f.summary()).filter { it.isNotEmpty() }.joinToString("  ·  ")
-        findViewById<View>(R.id.surprise).requestFocus()   // until the posters are there
+        findViewById<View>(R.id.pick).requestFocus()   // until the posters are there
         grid.setItems(results)
         found.post { if (results.isNotEmpty() && found.visibility == View.VISIBLE) grid.view?.requestFocus() }
     }

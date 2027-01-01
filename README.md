@@ -286,13 +286,13 @@ signed with RandyFlix's own key.
 
 ## Movie Finder
 
-**Movie Finder** in the top bar helps you pick a movie. It asks what you're in the mood for, how much
-time you have, from what era, how good it has to be (IMDb rating) and whether you've seen it before.
-For mood and era, pick as many as you like, then **Next**. **Doesn't matter** skips a question, and Back
-goes to the one before. The number on each choice is how many movies it would leave; choices that
-would leave none are dimmed. At the end you get the movies that fit, best rated first, with
-**Surprise me** (opens one at random), **Change answers** and **Start over**. Genres come from
-both your files and IMDb. A movie whose length, year or rating isn't known is left out when you answer that question.
+**Movie Finder** in the top bar helps you pick a movie with four quick questions: genre, era, IMDb rating,
+and whether you've seen it. Select answers and goes straight to the next one. The usual answer is already
+highlighted (Surprise me, Any era, Any rating, Not seen), so pressing Select four times is enough, and Back
+goes to the question before. The number on each choice is how many movies it would leave; choices that
+would leave none are dimmed. You then get the movies that fit, best rated first (shuffled for Surprise me),
+with **Pick one for me** and **Start over**. Genres come from both your files and IMDb. A movie whose year or
+rating isn't known only shows up under Any.
 
 ## Pluto TV on demand
 

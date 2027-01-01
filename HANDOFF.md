@@ -200,6 +200,8 @@ com/randyflix/
 
 25. **Wrapping** (2027-01-01; **not tried on a device yet**): Right from a grid's last column goes to the start of the next row (`GridFragment.onGridKey`). The top bar wraps at both ends (`TopBar.wrap`), on a new press only; holding the button stops at the end.
 
+26. **Movie Finder redesigned** (2027-01-01; **not tried on a device yet**; replaces the flow in 22): Randy wanted the fewest presses. Four single-answer questions (genre, era, rating, seen), no Next, Doesn't matter or length question. The first choice of each question is the default and gets the highlight; Select answers and moves on. "Surprise me" = any genre, results shuffled. Check for updates (24) is confirmed working.
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
