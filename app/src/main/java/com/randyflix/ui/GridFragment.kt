@@ -112,7 +112,8 @@ class GridFragment : VerticalGridSupportFragment() {
     /**
      * Down with nothing straight below, in a last row that isn't full: Leanback stays put, so the rest
      * of the last row could only be reached from further left. Go to its last tile instead.
-     * Left from the first column goes to the alphabet.
+     * Right from the last column goes on to the start of the next row. Left from the first column goes
+     * to the alphabet.
      */
     private fun onGridKey(g: VerticalGridView, event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return false
@@ -124,6 +125,12 @@ class GridFragment : VerticalGridSupportFragment() {
                 if (at + columns <= last || at / columns == last / columns) return false
                 g.setSelectedPositionSmooth(last)
                 g.playSoundEffect(android.view.SoundEffectConstants.NAVIGATION_DOWN)
+                true
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (at % columns != columns - 1 || at == last) return false
+                g.setSelectedPositionSmooth(at + 1)
+                g.playSoundEffect(android.view.SoundEffectConstants.NAVIGATION_RIGHT)
                 true
             }
             KeyEvent.KEYCODE_DPAD_LEFT ->

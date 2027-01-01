@@ -29,7 +29,7 @@ enum class Tab(val label: String, private val section: String? = null) {
  * and the time, large, on the right. It stays put while the screen scrolls under it.
  *
  * Up from the top of a screen lands on the current tab (not whichever tab is nearest), Left/Right
- * move between tabs without wrapping off the bar, and Down goes back into the screen.
+ * move between tabs and wrap around at the ends, and Down goes back into the screen.
  */
 @SuppressLint("ViewConstructor")
 class TopBar(
@@ -85,6 +85,7 @@ class TopBar(
                 setOnClickListener { go(tab) }
                 // Select opens a tab straight away (only a whole press, down and up, on this tab).
                 setOnKeyListener { _, keyCode, event ->
+                    if (wrap(tab, keyCode, event)) return@setOnKeyListener true
                     if (!isConfirm(keyCode)) return@setOnKeyListener false
                     when (event.action) {
                         KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) pressed = tab
@@ -100,7 +101,7 @@ class TopBar(
             addView(view, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { marginEnd = Format.dp(activity, if (tight) 3 else 6) })
         }
-        // Left/Right stop at the ends instead of jumping into the screen below.
+        // At the ends Left/Right wrap around (see wrap), never into the screen below.
         val views = tabs.values.toList()
         views.forEach { it.id = View.generateViewId() }
         views.first().nextFocusLeftId = views.first().id
@@ -123,6 +124,25 @@ class TopBar(
             setPadding(0, 0, 0, 0)
         }
         addView(clock, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /**
+     * Left on the first tab goes to the last, Right on the last to the first. Only on a new press:
+     * holding the button still stops at the end, so it's easy to run to Home or Settings.
+     */
+    private fun wrap(tab: Tab, keyCode: Int, event: KeyEvent): Boolean {
+        val to = when {
+            keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tab == tabs.keys.first() -> tabs.values.last()
+            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tab == tabs.keys.last() -> tabs.values.first()
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && to.requestFocus()) {
+            playSoundEffect(
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) android.view.SoundEffectConstants.NAVIGATION_LEFT
+                else android.view.SoundEffectConstants.NAVIGATION_RIGHT
+            )
+        }
+        return true
     }
 
     /** Down from any tab goes straight to [view] (e.g. the search field), not the nearest thing below. */

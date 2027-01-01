@@ -198,6 +198,8 @@ com/randyflix/
 
 24. **Check for updates** (2026-12-27; **not tried on a device yet**): Settings → About. `Updates.kt` reads the `latest` (TV) or `mobile-latest` (phone) release from GitHub's API and takes the build number from the release's **title** ("RandyFlix build 81"), so keep `build N` in the titles in `build.yml`. It compares that with versionCode, checks size and SHA-256, and opens the installer through a FileProvider (`<package>.files`, `res/xml/update_files.xml`). The repo address is hard-coded on purpose. If the repo is renamed, moved or made private, installed copies can't update themselves: ship a build with the new address first.
 
+25. **Wrapping** (2027-01-01; **not tried on a device yet**): Right from a grid's last column goes to the start of the next row (`GridFragment.onGridKey`). The top bar wraps at both ends (`TopBar.wrap`), on a new press only; holding the button stops at the end.
+
 ## 8. Moving to a new machine
 
 The workspace backup has two folders:
